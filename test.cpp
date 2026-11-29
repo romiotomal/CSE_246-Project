@@ -39,7 +39,7 @@ int main(){
 
 
 
-    print(arr,V);
+    print(arr,arr.size());
 
 
     return 0;
