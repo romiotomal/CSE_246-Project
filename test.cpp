@@ -1,10 +1,10 @@
 #include<bits/stdc++.h>
 using namespace std;
 
-void print(unordered_map<int,vector<pair<int,int>>> &arr, int V){
-    for(int i=0; i<V; i++){
-        cout<<i << "->";
-        for(auto it : arr[i]){
+void print(unordered_map<char,vector<pair<char,int>>> &arr, int V){
+    for(auto p : arr){
+        cout<<p.first << "->";
+        for(auto it : p.second){
             cout<<"{"<<it.first<<","<<it.second<<"}";
         }
         cout << endl;
@@ -29,12 +29,12 @@ int main(){
 
 
 
-    unordered_map<int,vector<pair<int,int>>> arr={
-        {0, {{1,4}, {2,3}}},
-        {1, {{0,4}, {2,1}, {3,2}}},
-        {2, {{0,3}, {1,1}, {3,5}}},
-        {3, {{1,2}, {2,5}, {4,7}}},
-        {4, {{3,7}}}
+    unordered_map<char,vector<pair<char,int>>> arr={
+        {'A', {{'B',4}, {'C',3}}},
+        {'B', {{'A',4}, {'C',1}, {'D',2}}},
+        {'C', {{'A',3}, {'B',1}, {'D',5}}},
+        {'D', {{'B',2}, {'C',5}, {'E',7}}},
+        {'E', {{'D',7}}}
     };
 
 
