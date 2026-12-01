@@ -1,5 +1,6 @@
 #include<bits/stdc++.h>
 using namespace std;
+const int INF=1e9;
 
 void print(vector<vector<pair<int,int>>> &arr, vector<string> &names){
     for(int i=0; i<arr.size(); i++){
@@ -10,6 +11,28 @@ void print(vector<vector<pair<int,int>>> &arr, vector<string> &names){
         cout<<endl;
     }
 }
+
+vector<vector<int>> floyd(vector<vector<pair<int,int>>> &arr){
+    int n=arr.size();
+    vector<vector<int>> dist(n, vector<int>(n, INF));
+    for(int i=0; i<n; i++){
+        dist[i][i]=0;
+        for(auto it : arr[i]){
+            dist[i][it.first]=min(dist[i][it.first], it.second);
+        }
+    }
+    for(int k=0; k<n; k++){
+        for(int i=0; i<n; i++){
+            for(int j=0; j<n; j++){
+                if(dist[i][k]<INF && dist[k][j]<INF && dist[i][k]+dist[k][j]<dist[i][j]){
+                    dist[i][j]=dist[i][k]+dist[k][j];
+                }
+            }
+        }
+    }
+    return dist;
+}
+
 
 int main(){
     cout<<"hello world\n";
@@ -59,6 +82,8 @@ int main(){
 
 
     print(arr,names);
+    vector<vector<int>> dist=floyd(arr);
+    cout<<names[0]<<" to "<<names[4]<<": "<<dist[0][4]<<endl;
 
 
     return 0;
