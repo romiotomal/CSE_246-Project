@@ -1,5 +1,6 @@
 #include<bits/stdc++.h>
 using namespace std;
+const int INF=1e9;
 
 void print(vector<vector<pair<int,int>>> &arr, vector<string> &names){
     for(int i=0; i<arr.size(); i++){
@@ -11,7 +12,47 @@ void print(vector<vector<pair<int,int>>> &arr, vector<string> &names){
     }
 }
 
-const int INF=1e9;
+// close (state=true) or reopen (state=false) the road u-v; returns false if there is no such road
+bool setRoad(vector<vector<int>> &edges, vector<bool> &closed, int u, int v, bool state){
+    for(int i=0; i<(int)edges.size(); i++){
+        if((edges[i][0]==u && edges[i][1]==v) || (edges[i][0]==v && edges[i][1]==u)){
+            closed[i]=state;
+            return true;
+        }
+    }
+    return false;
+}
+
+// rebuild the adjacency list using only the open roads
+void rebuild(vector<vector<pair<int,int>>> &arr, vector<vector<int>> &edges, vector<bool> &closed){
+    for(auto &row : arr) row.clear();
+    for(int i=0; i<(int)edges.size(); i++){
+        if(closed[i]) continue;
+        int u=edges[i][0], v=edges[i][1], w=edges[i][2];
+        arr[u].push_back({v, w});
+        arr[v].push_back({u, w});
+    }
+}
+
+// BFS from src: visited[x]=true means x can be reached from src
+vector<bool> bfs(vector<vector<pair<int,int>>> &arr, int src){
+    vector<bool> visited(arr.size(), false);
+    queue<int> q;
+    visited[src]=true;
+    q.push(src);
+    while(!q.empty()){
+        int u=q.front();
+        q.pop();
+        for(auto it : arr[u]){
+            if(!visited[it.first]){
+                visited[it.first]=true;
+                q.push(it.first);
+            }
+        }
+    }
+    return visited;
+}
+
 
 vector<vector<int>> floyd(vector<vector<pair<int,int>>> &arr){
     int n=arr.size();
@@ -122,10 +163,19 @@ int main(){
         arr[v].push_back({u, w});
     }
 
-    print(arr,names);
-    cout<<"\n\nHello world\n\n";
-    vector<vector<int>> dist=floyd(arr);
-    cout<<names[0]<<" to "<<names[29]<<": "<<dist[0][29]<<endl;
+    vector<bool> closed(edges.size(), false);   // false = road open
+    int W=20;                                   // warehouse (Karwan Bazar)
+
+    setRoad(edges, closed, 17, 20, true);       // close Tejgaon - Karwan Bazar
+    rebuild(arr, edges, closed);                // graph without closed roads
+    vector<bool> ok=bfs(arr, W);                // who can the warehouse still reach?
+    for(int i=0; i<V; i++){
+        if(!ok[i]) cout<<names[i]<<" -> Pending"<<endl;
+    }
+    vector<vector<int>> dist=floyd(arr);        // new shortest distances
+    cout<<names[W]<<" to "<<names[17]<<": "<<dist[W][17]<<endl;
+
+    setRoad(edges, closed, 17, 20, false);      // reopen it (then rebuild again)
 
     return 0;
 }
