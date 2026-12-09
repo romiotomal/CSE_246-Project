@@ -341,7 +341,6 @@ int main() {
             return 0;
         }
 
-        // স্বয়ংক্রিয় Alphanumeric ID তৈরি (যেমন: DHK-U1001, DHK-N1002)
         parcels[i].id = string("DHK-") + parcels[i].priority + to_string(1001 + i);
         cout << "-> Auto-generated Parcel ID: " << parcels[i].id << "\n";
 

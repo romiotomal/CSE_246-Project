@@ -106,6 +106,22 @@
         #map-area { flex: 1; position: relative; background: #1a202c; }
         #map { width: 100%; height: 100%; z-index: 1; }
 
+        /* Live Delivery Complete Toast on Map */
+        .delivery-toast {
+            position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+            background: rgba(6, 78, 59, 0.95); border: 1.5px solid #10b981;
+            color: #ecfdf5; padding: 8px 16px; border-radius: 999px;
+            font-size: 12px; font-weight: 600; z-index: 1100;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+            display: none; align-items: center; gap: 7px; white-space: nowrap;
+            backdrop-filter: blur(6px);
+        }
+        .delivery-toast.show { display: flex; animation: popIn 0.22s ease-out; }
+        @keyframes popIn {
+            from { opacity: 0; transform: translate(-50%, -8px) scale(0.96); }
+            to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+
         .legend {
             position: absolute; top: 14px; right: 14px; background: rgba(15, 23, 42, 0.92);
             border: 1px solid #334155; padding: 10px 14px; border-radius: 10px; font-size: 11.5px;
@@ -196,7 +212,7 @@
 
         /* Right Live Report & Trip Panel */
         #right-panel {
-            width: 345px; background: #111827; border-left: 1px solid #1f2937;
+            width: 355px; background: #111827; border-left: 1px solid #1f2937;
             display: flex; flex-direction: column; height: 100vh; overflow-y: auto; padding: 16px; z-index: 1000;
         }
         .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
@@ -218,25 +234,62 @@
 
         /* Playback & Speed Controls */
         .playback-bar {
-            display: flex; gap: 6px; margin-bottom: 10px; align-items: stretch;
+            display: flex; gap: 5px; margin-bottom: 10px; align-items: stretch;
+        }
+        .auto-btn {
+            background: #1e293b; color: #94a3b8; border: 1px solid #334155;
+            border-radius: 8px; padding: 0 8px; font-size: 10.5px; font-weight: 700;
+            cursor: pointer; transition: 0.15s; white-space: nowrap;
+        }
+        .auto-btn.active {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border-color: #10b981;
         }
         .speed-group {
             display: flex; background: #0f172a; border: 1px solid #334155; border-radius: 8px; overflow: hidden;
         }
         .spd-btn {
-            background: transparent; color: #94a3b8; border: none; padding: 0 8px;
-            font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s;
+            background: transparent; color: #94a3b8; border: none; padding: 0 6px;
+            font-size: 10.5px; font-weight: 700; cursor: pointer; transition: 0.15s;
         }
         .spd-btn:hover { color: #f8fafc; background: #1e293b; }
         .spd-btn.active { background: #0284c7; color: #ffffff; }
 
         .route-card {
             background: #1e293b; border-left: 4px solid #38bdf8; padding: 9px; border-radius: 7px;
-            margin-bottom: 7px; font-size: 11.5px;
+            margin-bottom: 7px; font-size: 11.5px; transition: background 0.25s, border-color 0.25s;
         }
         .route-card.urgent { border-left-color: #f43f5e; }
         .route-card.return { border-left-color: #a855f7; }
+        .route-card.completed {
+            background: rgba(16, 185, 129, 0.12);
+            border-left-color: #10b981;
+        }
         .route-sub { color: #94a3b8; font-size: 10.5px; margin-top: 3px; line-height: 1.4; }
+
+        /* Per-Stop Delivery Status Pill */
+        .delivery-status {
+            display: inline-flex; align-items: center; gap: 5px;
+            margin-top: 6px; padding: 3px 8px; border-radius: 5px;
+            font-size: 10.5px; font-weight: 700;
+        }
+        .delivery-status.pending {
+            background: rgba(148, 163, 184, 0.14);
+            color: #94a3b8;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+        .delivery-status.done {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+        }
+        .trip-done-banner {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(5, 150, 105, 0.18));
+            border: 1px solid #10b981; color: #6ee7b7;
+            padding: 9px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+            text-align: center; margin-top: 4px;
+        }
     </style>
 </head>
 <body>
@@ -316,6 +369,7 @@
     <!-- Center Map -->
     <div id="map-area">
         <div id="map"></div>
+        <div id="delivery-toast" class="delivery-toast"></div>
         
         <div class="legend">
             <div class="legend-item"><span class="dot" style="background:#f59e0b; box-shadow:0 0 6px #f59e0b;"></span> Farmgate Warehouse</div>
@@ -351,10 +405,12 @@
         <div class="card-title">Generated Trips</div>
         <div class="trip-tabs" id="trip-tabs"></div>
 
-        <!-- Replay & Animation Speed Controls -->
+        <!-- Replay, Auto-Next & Speed Controls -->
         <div class="playback-bar">
-            <button class="btn btn-primary" style="flex: 1; background:#334155;" onclick="replayAnimation()">▶ Replay</button>
+            <button class="btn btn-primary" style="flex: 1; background:#334155; padding: 6px 8px;" onclick="replayAnimation()">▶ Replay</button>
+            <button class="auto-btn active" id="btn-auto-next" onclick="toggleAutoAdvance()" title="Automatically start next trip after current trip finishes">🔁 Auto</button>
             <div class="speed-group" title="Animation Speed">
+                <button class="spd-btn" onclick="setAnimSpeed(0.25, this)">0.25x</button>
                 <button class="spd-btn" onclick="setAnimSpeed(0.5, this)">0.5x</button>
                 <button class="spd-btn active" onclick="setAnimSpeed(1, this)">1x</button>
                 <button class="spd-btn" onclick="setAnimSpeed(2, this)">2x</button>
@@ -475,15 +531,14 @@ let idCounter = 1001;
 let shortest = [], nextVertex = [], adj = [];
 let generatedTrips = [];
 let activeTripIdx = 0;
-let animSeq = [], animProg = 0, animReq = null;
+let animSeq = [], animReq = null;
 let animSpeed = 1;
+let autoAdvance = true;
+let autoNextTimer = null;
 
 // Map State
 let map, tileLayer, isDark = true, showAllLabels = false, showKm = false;
 let roadLines = [], nodeMarkers = [], activeRouteLines = [], motoMarker = null;
-
-const darkTiles = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
-const lightTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 // Delivery Motorcycle SVG Icon
 const motorcycleIcon = L.divIcon({
@@ -506,10 +561,31 @@ const motorcycleIcon = L.divIcon({
     `
 });
 
+const darkTiles = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+const lightTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
 function setAnimSpeed(speed, btn) {
     animSpeed = speed;
     document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+}
+
+function toggleAutoAdvance() {
+    autoAdvance = !autoAdvance;
+    document.getElementById('btn-auto-next').classList.toggle('active', autoAdvance);
+}
+
+function showDeliveryToast(htmlText) {
+    const toast = document.getElementById('delivery-toast');
+    toast.innerHTML = htmlText;
+    toast.classList.remove('show');
+    void toast.offsetWidth;
+    toast.classList.add('show');
+}
+
+function hideDeliveryToast() {
+    const toast = document.getElementById('delivery-toast');
+    toast.classList.remove('show');
 }
 
 function initMap() {
@@ -697,7 +773,7 @@ function initSearchableDestination() {
     });
 
     searchInput.addEventListener('input', () => {
-        hiddenVal.value = ''; // Clear selection until user picks or matches
+        hiddenVal.value = '';
         renderOptions(searchInput.value);
         dropdown.classList.add('open');
         hideFormError();
@@ -775,7 +851,6 @@ function addParcel() {
     const searchInput = document.getElementById('dest-search');
     const hiddenVal = document.getElementById('dest-value');
 
-    // Allow exact match by ID or Name if user typed without clicking
     let dest = parseInt(hiddenVal.value);
     if (isNaN(dest)) {
         const typed = searchInput.value.trim().toLowerCase();
@@ -810,7 +885,6 @@ function addParcel() {
     const id = `DHK-${priority}${idCounter++}`;
     parcelQueue.push({ id, dest, weight, priority, delivered: false, reachable: true });
 
-    // Clear search field for quick next entry
     searchInput.value = '';
     hiddenVal.value = '';
 
@@ -968,7 +1042,6 @@ function runDispatchEngine() {
         p.delivered = false;
         p.reachable = bfsReachable(WAREHOUSE, p.dest);
         p.fromWarehouse = shortest[WAREHOUSE][p.dest];
-        // Revenue Formula: 100 BDT Base + (20 BDT * Warehouse Distance) + 150 BDT Urgent Bonus
         p.revenue = 100 + p.fromWarehouse * 20 + (p.priority === 'U' ? 150 : 0);
     });
 
@@ -1048,12 +1121,17 @@ function runDispatchEngine() {
 
 function clearActiveRoute() {
     if (animReq) cancelAnimationFrame(animReq);
+    if (autoNextTimer) {
+        clearTimeout(autoNextTimer);
+        autoNextTimer = null;
+    }
     activeRouteLines.forEach(l => map.removeLayer(l));
     activeRouteLines = [];
     if (motoMarker) {
         map.removeLayer(motoMarker);
         motoMarker = null;
     }
+    hideDeliveryToast();
 }
 
 function renderTripTabs() {
@@ -1085,40 +1163,169 @@ function selectTrip(idx) {
     details.innerHTML = '';
     animSeq = [];
 
-    trip.stops.forEach(s => {
+    trip.stops.forEach((s, stopIdx) => {
         const isU = s.priority === 'U';
         details.innerHTML += `
-            <div class="route-card ${isU ? 'urgent' : ''}">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="route-card ${isU ? 'urgent' : ''}" id="stop-card-${stopIdx}">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                     <div><strong>${s.parcelId}</strong> → ${places[s.to]} <span class="${isU ? 'tag-u' : 'tag-n'}">${isU ? 'URGENT' : 'NORMAL'}</span></div>
                     <span style="color:#4ade80; font-weight:700; font-size:11px;">+${s.revenue} BDT</span>
                 </div>
                 <div class="route-sub">${s.path.map(n => places[n]).join(' → ')} <strong>(${s.dist.toFixed(1)} km)</strong></div>
+                <div class="delivery-status pending" id="stop-status-${stopIdx}">⏳ In Transit...</div>
             </div>
         `;
-        for (let i = 0; i < s.path.length - 1; i++) {
-            animSeq.push({ from: s.path[i], to: s.path[i + 1], type: isU ? 'urgent' : 'normal' });
+
+        if (s.path.length > 1) {
+            for (let i = 0; i < s.path.length - 1; i++) {
+                const isLastSeg = (i === s.path.length - 2);
+                animSeq.push({
+                    from: s.path[i],
+                    to: s.path[i + 1],
+                    type: isU ? 'urgent' : 'normal',
+                    completeStopIdx: isLastSeg ? stopIdx : -1,
+                    parcelId: s.parcelId,
+                    destName: places[s.to],
+                    instantStop: false
+                });
+            }
+        } else {
+            animSeq.push({
+                from: s.to,
+                to: s.to,
+                type: isU ? 'urgent' : 'normal',
+                completeStopIdx: stopIdx,
+                parcelId: s.parcelId,
+                destName: places[s.to],
+                instantStop: true
+            });
         }
     });
 
     details.innerHTML += `
-        <div class="route-card return">
+        <div class="route-card return" id="return-card">
             <div><strong>Return to Warehouse</strong> (Farmgate)</div>
             <div class="route-sub">${trip.returnPath.map(n => places[n]).join(' → ')} <strong>(${trip.returnDist.toFixed(1)} km)</strong></div>
+            <div class="delivery-status pending" id="return-status">⏳ Returning to Base...</div>
+        </div>
+        <div id="trip-complete-banner" class="trip-done-banner" style="display:none;">
+            🎉 Trip #${trip.tripNo} Complete — All ${trip.stops.length} Deliveries Finished!
         </div>
     `;
-    for (let i = 0; i < trip.returnPath.length - 1; i++) {
-        animSeq.push({ from: trip.returnPath[i], to: trip.returnPath[i + 1], type: 'return' });
+
+    if (trip.returnPath.length > 1) {
+        for (let i = 0; i < trip.returnPath.length - 1; i++) {
+            const isLastRet = (i === trip.returnPath.length - 2);
+            animSeq.push({
+                from: trip.returnPath[i],
+                to: trip.returnPath[i + 1],
+                type: 'return',
+                completeStopIdx: -1,
+                isReturnComplete: isLastRet,
+                instantStop: false
+            });
+        }
+    } else {
+        animSeq.push({
+            from: WAREHOUSE,
+            to: WAREHOUSE,
+            type: 'return',
+            completeStopIdx: -1,
+            isReturnComplete: true,
+            instantStop: true
+        });
     }
 
     replayAnimation();
 }
 
+function resetTripStatusUI() {
+    const trip = generatedTrips[activeTripIdx];
+    if (!trip) return;
+
+    trip.stops.forEach((_, stopIdx) => {
+        const card = document.getElementById(`stop-card-${stopIdx}`);
+        const badge = document.getElementById(`stop-status-${stopIdx}`);
+        if (card) card.classList.remove('completed');
+        if (badge) {
+            badge.className = 'delivery-status pending';
+            badge.innerHTML = '⏳ In Transit...';
+        }
+    });
+
+    const retCard = document.getElementById('return-card');
+    const retBadge = document.getElementById('return-status');
+    const doneBanner = document.getElementById('trip-complete-banner');
+    if (retCard) retCard.classList.remove('completed');
+    if (retBadge) {
+        retBadge.className = 'delivery-status pending';
+        retBadge.innerHTML = '⏳ Returning to Base...';
+    }
+    if (doneBanner) doneBanner.style.display = 'none';
+}
+
+function markStopDelivered(seg) {
+    const card = document.getElementById(`stop-card-${seg.completeStopIdx}`);
+    const badge = document.getElementById(`stop-status-${seg.completeStopIdx}`);
+    if (card) {
+        card.classList.add('completed');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    if (badge) {
+        badge.className = 'delivery-status done';
+        badge.innerHTML = '✅ Delivery Complete';
+    }
+    showDeliveryToast(`✅ Delivery Complete: <strong>${seg.parcelId}</strong> delivered at <strong>${seg.destName}</strong>`);
+}
+
+function markTripReturned() {
+    const retCard = document.getElementById('return-card');
+    const retBadge = document.getElementById('return-status');
+    const doneBanner = document.getElementById('trip-complete-banner');
+    if (retCard) retCard.classList.add('completed');
+    if (retBadge) {
+        retBadge.className = 'delivery-status done';
+        retBadge.innerHTML = '🏁 Returned to Warehouse';
+    }
+
+    const trip = generatedTrips[activeTripIdx];
+    const hasNextTrip = (activeTripIdx + 1 < generatedTrips.length);
+
+    if (doneBanner) {
+        doneBanner.style.display = 'block';
+        if (hasNextTrip && autoAdvance) {
+            const nextTrip = generatedTrips[activeTripIdx + 1];
+            doneBanner.innerHTML = `🎉 Trip #${trip.tripNo} Complete! Starting Trip #${nextTrip.tripNo} next...`;
+        } else if (!hasNextTrip) {
+            doneBanner.innerHTML = `🏆 All ${generatedTrips.length} Trips Complete! Every Reachable Parcel Delivered.`;
+        } else {
+            doneBanner.innerHTML = `🎉 Trip #${trip.tripNo} Complete — All ${trip.stops.length} Deliveries Finished!`;
+        }
+        doneBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    if (trip) {
+        if (hasNextTrip && autoAdvance) {
+            const nextTrip = generatedTrips[activeTripIdx + 1];
+            showDeliveryToast(`🎉 Trip #${trip.tripNo} Complete! Automatically starting <strong>Trip #${nextTrip.tripNo}</strong>...`);
+            autoNextTimer = setTimeout(() => {
+                selectTrip(activeTripIdx + 1);
+            }, 1500);
+        } else if (!hasNextTrip) {
+            showDeliveryToast(`🏆 All <strong>${generatedTrips.length}</strong> Trips Complete! All parcels delivered.`);
+        } else {
+            showDeliveryToast(`🎉 Trip #${trip.tripNo} Complete! Rider returned to Farmgate Warehouse.`);
+        }
+    }
+}
+
 function replayAnimation() {
     clearActiveRoute();
+    resetTripStatusUI();
     if (animSeq.length === 0) return;
 
     animSeq.forEach(seg => {
+        if (seg.instantStop) return;
         const col = seg.type === 'urgent' ? '#f43f5e' : (seg.type === 'return' ? '#a855f7' : '#38bdf8');
         
         const baseLine = L.polyline([latLngs[seg.from], latLngs[seg.to]], {
@@ -1137,24 +1344,50 @@ function replayAnimation() {
         zIndexOffset: 1000
     }).addTo(map);
 
-    animProg = 0;
+    let segIdx = 0;
+    let segT = 0;
+    let pauseFrames = 0;
+
     function loop() {
-        animProg += 0.025 * animSpeed;
-        const idx = Math.min(Math.floor(animProg), animSeq.length - 1);
-        const t = Math.min(animProg - idx, 1);
-        const seg = animSeq[idx];
+        if (pauseFrames > 0) {
+            pauseFrames--;
+            animReq = requestAnimationFrame(loop);
+            return;
+        }
+
+        if (segIdx >= animSeq.length) return;
+
+        const seg = animSeq[segIdx];
         const p1 = latLngs[seg.from], p2 = latLngs[seg.to];
 
-        const curLat = p1[0] + (p2[0] - p1[0]) * t;
-        const curLng = p1[1] + (p2[1] - p1[1]) * t;
+        if (seg.instantStop) {
+            segT = 1;
+        } else {
+            segT += 0.014 * animSpeed;
+        }
+
+        const clampedT = Math.min(segT, 1);
+        const curLat = p1[0] + (p2[0] - p1[0]) * clampedT;
+        const curLng = p1[1] + (p2[1] - p1[1]) * clampedT;
         motoMarker.setLatLng([curLat, curLng]);
 
         const flipBox = document.getElementById('moto-flip-box');
-        if (flipBox) {
+        if (flipBox && !seg.instantStop) {
             flipBox.style.transform = (p2[1] < p1[1]) ? 'scaleX(-1)' : 'scaleX(1)';
         }
 
-        if (animProg < animSeq.length) {
+        if (segT >= 1) {
+            if (seg.completeStopIdx !== -1) {
+                markStopDelivered(seg);
+                pauseFrames = Math.round(32 / Math.max(animSpeed, 0.4));
+            } else if (seg.isReturnComplete) {
+                markTripReturned();
+            }
+            segIdx++;
+            segT = 0;
+        }
+
+        if (segIdx < animSeq.length || pauseFrames > 0) {
             animReq = requestAnimationFrame(loop);
         }
     }
