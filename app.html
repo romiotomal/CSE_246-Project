@@ -6,35 +6,35 @@
     <title>Dhaka Express — Interactive Parcel Dispatch App</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-        body { background: #0b1120; color: #f1f5f9; display: flex; height: 100vh; overflow: hidden; }
+        body { background: #090d16; color: #f1f5f9; display: flex; height: 100vh; overflow: hidden; }
 
-        /* বাম পাশের কন্ট্রোল ও অর্ডারিং প্যানেল (App UI) */
+        /* বাম পাশের কন্ট্রোল ও অর্ডারিং প্যানেল */
         #left-panel {
-            width: 360px; background: #111827; border-right: 1px solid #1f2937;
-            display: flex; flex-direction: column; height: 100vh; overflow-y: auto; padding: 18px;
+            width: 350px; background: #111827; border-right: 1px solid #1f2937;
+            display: flex; flex-direction: column; height: 100vh; overflow-y: auto; padding: 16px; z-index: 10;
         }
-        .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
         .brand-icon {
             width: 36px; height: 36px; background: linear-gradient(135deg, #0ea5e9, #2563eb);
             border-radius: 10px; display: flex; align-items: center; justify-content: center;
             font-size: 18px; font-weight: bold; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
         }
-        .brand h1 { font-size: 17px; color: #f8fafc; }
-        .brand p { font-size: 11.5px; color: #94a3b8; }
+        .brand h1 { font-size: 16px; color: #f8fafc; }
+        .brand p { font-size: 11px; color: #94a3b8; }
 
         .card {
             background: #1e293b; border: 1px solid #334155; border-radius: 12px;
-            padding: 14px; margin-bottom: 14px;
+            padding: 12px; margin-bottom: 12px;
         }
         .card-title {
-            font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase;
-            letter-spacing: 0.6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+            font-size: 11.5px; font-weight: 700; color: #38bdf8; text-transform: uppercase;
+            letter-spacing: 0.6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
         }
 
-        label { display: block; font-size: 11.5px; color: #cbd5e1; margin-bottom: 4px; font-weight: 500; }
+        label { display: block; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; font-weight: 500; }
         select, input {
             width: 100%; background: #0f172a; border: 1px solid #334155; color: #f8fafc;
-            padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-bottom: 10px; outline: none;
+            padding: 7px 10px; border-radius: 8px; font-size: 12.5px; margin-bottom: 8px; outline: none;
         }
         select:focus, input:focus { border-color: #38bdf8; }
 
@@ -42,7 +42,7 @@
         .row > div { flex: 1; }
 
         .btn {
-            width: 100%; border: none; padding: 9px 12px; border-radius: 8px; font-size: 13px;
+            width: 100%; border: none; padding: 8px 12px; border-radius: 8px; font-size: 12.5px;
             font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
         }
         .btn-primary { background: #0284c7; color: white; }
@@ -51,62 +51,84 @@
         .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
         .btn-dispatch {
             background: linear-gradient(135deg, #10b981, #059669); color: white;
-            padding: 12px; font-size: 14px; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+            padding: 11px; font-size: 13.5px; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
         }
         .btn-dispatch:hover { filter: brightness(1.1); }
         .btn-sm { padding: 4px 8px; font-size: 11px; width: auto; }
 
-        /* পার্সেল ও বন্ধ রাস্তার চিপ/লিস্ট */
-        .item-list { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+        .item-list { max-height: 130px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
         .list-item {
-            background: #0f172a; padding: 7px 10px; border-radius: 7px; font-size: 12px;
+            background: #0f172a; padding: 6px 9px; border-radius: 7px; font-size: 11.5px;
             display: flex; justify-content: space-between; align-items: center; border: 1px solid #334155;
         }
-        .tag-u { background: rgba(244, 63, 94, 0.2); color: #fb7185; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
-        .tag-n { background: rgba(56, 189, 248, 0.2); color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+        .tag-u { background: rgba(244, 63, 94, 0.2); color: #fb7185; padding: 2px 5px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+        .tag-n { background: rgba(56, 189, 248, 0.2); color: #38bdf8; padding: 2px 5px; border-radius: 4px; font-size: 10px; font-weight: bold; }
         .del-btn { color: #94a3b8; cursor: pointer; font-weight: bold; padding: 0 4px; }
         .del-btn:hover { color: #ef4444; }
 
         /* মাঝখানের ম্যাপ */
-        #map-area { flex: 1; position: relative; background: radial-gradient(circle at center, #1e293b 0%, #0b1120 100%); }
-        canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+        #map-area { flex: 1; position: relative; background: #0b1322; overflow: hidden; }
+        canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+        canvas:active { cursor: grabbing; }
+
+        .legend {
+            position: absolute; top: 14px; left: 14px; background: rgba(15, 23, 42, 0.9);
+            border: 1px solid #334155; padding: 10px 14px; border-radius: 10px; font-size: 11.5px;
+            backdrop-filter: blur(6px); pointer-events: none;
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+        /* ম্যাপ জুম ও কন্ট্রোল বাটন */
+        .map-controls {
+            position: absolute; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 6px;
+            background: rgba(15, 23, 42, 0.9); padding: 8px; border-radius: 10px; border: 1px solid #334155;
+            backdrop-filter: blur(6px);
+        }
+        .map-ctrl-btn {
+            background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px;
+            padding: 6px 10px; font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .map-ctrl-btn:hover { background: #334155; }
+        .map-ctrl-btn.active { background: #0284c7; border-color: #38bdf8; }
+
+        /* হোভার টুলটিপ */
+        #tooltip {
+            position: absolute; display: none; background: rgba(15, 23, 42, 0.95);
+            border: 1px solid #38bdf8; color: #f8fafc; padding: 6px 10px; border-radius: 6px;
+            font-size: 11.5px; pointer-events: none; z-index: 20; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
 
         .map-hint {
-            position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; padding: 8px 16px;
-            border-radius: 20px; font-size: 12px; color: #cbd5e1; pointer-events: none;
+            position: absolute; bottom: 16px; left: 16px;
+            background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; padding: 6px 12px;
+            border-radius: 16px; font-size: 11px; color: #94a3b8; pointer-events: none;
         }
-        .legend {
-            position: absolute; top: 16px; left: 16px; background: rgba(15, 23, 42, 0.88);
-            border: 1px solid #334155; padding: 10px 14px; border-radius: 10px; font-size: 12px;
-        }
-        .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
-        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
         /* ডান পাশের লাইভ রিপোর্ট ও ট্রিপ প্যানেল */
         #right-panel {
-            width: 350px; background: #111827; border-left: 1px solid #1f2937;
-            display: flex; flex-direction: column; height: 100vh; overflow-y: auto; padding: 18px;
+            width: 340px; background: #111827; border-left: 1px solid #1f2937;
+            display: flex; flex-direction: column; height: 100vh; overflow-y: auto; padding: 16px; z-index: 10;
         }
-        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
-        .stat-box { background: #1e293b; padding: 10px; border-radius: 9px; border: 1px solid #334155; }
-        .stat-lbl { font-size: 10.5px; color: #94a3b8; text-transform: uppercase; }
-        .stat-num { font-size: 17px; font-weight: bold; color: #f8fafc; margin-top: 2px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+        .stat-box { background: #1e293b; padding: 9px; border-radius: 9px; border: 1px solid #334155; }
+        .stat-lbl { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+        .stat-num { font-size: 16px; font-weight: bold; color: #f8fafc; margin-top: 2px; }
 
-        .trip-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .trip-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
         .tab-btn {
-            background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 6px 10px;
-            border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600;
+            background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 5px 9px;
+            border-radius: 6px; font-size: 11.5px; cursor: pointer; font-weight: 600;
         }
         .tab-btn.active { background: #0284c7; color: white; border-color: #0284c7; }
 
         .route-card {
-            background: #1e293b; border-left: 4px solid #38bdf8; padding: 10px; border-radius: 7px;
-            margin-bottom: 8px; font-size: 12px;
+            background: #1e293b; border-left: 4px solid #38bdf8; padding: 9px; border-radius: 7px;
+            margin-bottom: 7px; font-size: 11.5px;
         }
         .route-card.urgent { border-left-color: #f43f5e; }
         .route-card.return { border-left-color: #a855f7; }
-        .route-sub { color: #94a3b8; font-size: 11px; margin-top: 4px; line-height: 1.4; }
+        .route-sub { color: #94a3b8; font-size: 10.5px; margin-top: 3px; line-height: 1.4; }
     </style>
 </head>
 <body>
@@ -178,18 +200,30 @@
     <!-- মাঝখানের ম্যাপ ক্যানভাস -->
     <div id="map-area">
         <canvas id="dhakaCanvas"></canvas>
+        <div id="tooltip"></div>
+        
         <div class="legend">
-            <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> Farmgate Warehouse</div>
+            <div class="legend-item"><span class="dot" style="background:#f59e0b; box-shadow:0 0 6px #f59e0b;"></span> Farmgate Warehouse</div>
             <div class="legend-item"><span class="dot" style="background:#f43f5e;"></span> Urgent Destination</div>
             <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span> Normal Destination</div>
-            <div class="legend-item"><span style="color:#ef4444; font-weight:bold;">✕</span> Blocked Road (Click road to toggle)</div>
+            <div class="legend-item"><span style="color:#ef4444; font-weight:bold;">✕</span> Blocked Road</div>
+            <div class="legend-item"><span style="color:#38bdf8;">〰</span> Buriganga / Turag / Balu Rivers</div>
         </div>
-        <div class="map-hint">💡 Tip: ম্যাপের যেকোনো রাস্তার মাঝখানে ক্লিক করেও রাস্তা বন্ধ বা চালু করতে পারবেন!</div>
+
+        <!-- জুম এবং ডিসট্যান্স কন্ট্রোল -->
+        <div class="map-controls">
+            <button class="map-ctrl-btn active" id="btn-km" onclick="toggleKmLabels()">📏 Show km</button>
+            <button class="map-ctrl-btn" onclick="zoomMap(1.2)">➕ Zoom In</button>
+            <button class="map-ctrl-btn" onclick="zoomMap(0.8)">➖ Zoom Out</button>
+            <button class="map-ctrl-btn" onclick="resetCamera()">🎯 Reset View</button>
+        </div>
+
+        <div class="map-hint">🖱️ Scroll: Zoom | Drag: Move Map | Click Road: Block/Unblock</div>
     </div>
 
     <!-- ডান প্যানেল: ট্রিপ ও ডেইলি রিপোর্ট -->
     <div id="right-panel">
-        <div class="card-title" style="margin-bottom: 12px;">Live Dispatch Report</div>
+        <div class="card-title" style="margin-bottom: 10px;">Live Dispatch Report</div>
         <div class="stats-grid">
             <div class="stat-box"><div class="stat-lbl">Delivered</div><div class="stat-num" id="rep-del">0 / 0</div></div>
             <div class="stat-box"><div class="stat-lbl">Total Trips</div><div class="stat-num" style="color:#fbbf24;" id="rep-trips">0</div></div>
@@ -199,10 +233,10 @@
 
         <div class="card-title">Generated Trips</div>
         <div class="trip-tabs" id="trip-tabs"></div>
-        <button class="btn btn-primary" style="margin-bottom: 12px; background:#334155;" onclick="replayAnimation()">▶ Replay Van Animation</button>
+        <button class="btn btn-primary" style="margin-bottom: 10px; background:#334155;" onclick="replayAnimation()">▶ Replay Van Animation</button>
 
         <div id="route-details" style="flex: 1; overflow-y: auto;">
-            <div style="color:#64748b; font-size:12.5px; text-align:center; margin-top:40px;">
+            <div style="color:#64748b; font-size:12px; text-align:center; margin-top:40px;">
                 বাম পাশ থেকে পার্সেল যোগ করে <strong>"Dispatch & Visualize Routes"</strong> বাটনে ক্লিক করুন।
             </div>
         </div>
@@ -232,7 +266,7 @@ const coords = [
     {x: 0.42, y: 0.06}, {x: 0.46, y: 0.13}, {x: 0.50, y: 0.20}, {x: 0.53, y: 0.27},
     {x: 0.47, y: 0.36}, {x: 0.36, y: 0.26}, {x: 0.54, y: 0.35}, {x: 0.45, y: 0.43},
     {x: 0.24, y: 0.18}, {x: 0.31, y: 0.23}, {x: 0.25, y: 0.29}, {x: 0.17, y: 0.31},
-    {x: 0.15, y: 0.40}, {x: 0.31, y: 0.41}, {x: 0.07, y: 0.42}, {x: 0.18, y: 0.46},
+    {x: 0.15, y: 0.40}, {x: 0.31, y: 0.41}, {x: 0.08, y: 0.42}, {x: 0.18, y: 0.46},
     {x: 0.20, y: 0.54}, {x: 0.26, y: 0.50}, {x: 0.31, y: 0.55}, {x: 0.31, y: 0.64},
     {x: 0.64, y: 0.27}, {x: 0.63, y: 0.35}, {x: 0.62, y: 0.43}, {x: 0.54, y: 0.43},
     {x: 0.38, y: 0.66}, {x: 0.62, y: 0.52}, {x: 0.72, y: 0.52}, {x: 0.72, y: 0.60},
@@ -266,7 +300,14 @@ let generatedTrips = [];
 let activeTripIdx = 0;
 let animSeq = [], animProg = 0, animReq = null;
 
-// UI ড্রপডাউন পপুলেট করা
+// ম্যাপ ক্যামেরা (Zoom & Pan) ও ডিসপ্লে স্টেট
+let cam = { scale: 1, offsetX: 0, offsetY: 0 };
+let showKm = true;
+let isDragging = false;
+let dragStart = { x: 0, y: 0 };
+let hasMoved = false;
+let hoveredRoad = null;
+
 function initUI() {
     const roadSel = document.getElementById('road-select');
     roads.forEach(r => {
@@ -329,11 +370,11 @@ function addParcel() {
 
 function addSampleParcels() {
     const samples = [
-        { dest: 11, weight: 4, priority: 'U' }, // Mirpur-2
-        { dest: 20, weight: 6, priority: 'U' }, // Bashundhara
-        { dest: 37, weight: 5, priority: 'N' }, // Motijheel
-        { dest: 19, weight: 3, priority: 'N' }, // Dhanmondi
-        { dest: 0,  weight: 7, priority: 'N' }  // Uttara
+        { dest: 11, weight: 4, priority: 'U' },
+        { dest: 20, weight: 6, priority: 'U' },
+        { dest: 37, weight: 5, priority: 'N' },
+        { dest: 19, weight: 3, priority: 'N' },
+        { dest: 0,  weight: 7, priority: 'N' }
     ];
     samples.forEach(s => {
         parcelQueue.push({ id: `DHK-${s.priority}${idCounter++}`, ...s, delivered: false, reachable: true });
@@ -374,7 +415,7 @@ function renderParcelQueue() {
 }
 
 // ==========================================
-// C++ অ্যালগরিদম ইঞ্জিন (Floyd-Warshall, BFS, Merge Sort, Knapsack)
+// DSA অ্যালগরিদম ইঞ্জিন
 // ==========================================
 function prepareGraph() {
     shortest = Array.from({ length: V }, () => Array(V).fill(INF));
@@ -470,7 +511,6 @@ function runDispatchEngine() {
 
     prepareGraph();
 
-    // প্রতিটি পার্সেলের দূরত্ব, আয় ও BFS রিচেবিলিটি হিসাব
     parcelQueue.forEach(p => {
         p.delivered = false;
         p.reachable = bfsReachable(WAREHOUSE, p.dest);
@@ -485,7 +525,6 @@ function runDispatchEngine() {
         let pending = parcelQueue.filter(p => !p.delivered && p.reachable);
         if (pending.length === 0) break;
 
-        // Priority + Distance অনুযায়ী সর্টিং
         pending.sort((a, b) => {
             if (a.priority !== b.priority) return a.priority === 'U' ? -1 : 1;
             if (a.fromWarehouse !== b.fromWarehouse) return a.fromWarehouse - b.fromWarehouse;
@@ -543,7 +582,6 @@ function runDispatchEngine() {
         generatedTrips.push(tripLog);
     }
 
-    // ড্যাশবোর্ড আপডেট
     document.getElementById('rep-del').innerText = `${deliveredCount} / ${parcelQueue.length}`;
     document.getElementById('rep-trips').innerText = tripNo;
     document.getElementById('rep-dist').innerText = `${dailyDist.toFixed(1)} km`;
@@ -556,7 +594,7 @@ function renderTripTabs() {
     const tabs = document.getElementById('trip-tabs');
     tabs.innerHTML = '';
     if (generatedTrips.length === 0) {
-        document.getElementById('route-details').innerHTML = `<div style="color:#f87171; font-size:13px;">⚠️ কোনো গন্তব্যেই যাওয়া সম্ভব নয় (সব রাস্তা বন্ধ)!</div>`;
+        document.getElementById('route-details').innerHTML = `<div style="color:#f87171; font-size:12.5px;">⚠️ কোনো গন্তব্যেই যাওয়া সম্ভব নয় (সব রাস্তা বন্ধ)!</div>`;
         drawMap();
         return;
     }
@@ -619,10 +657,11 @@ function replayAnimation() {
 }
 
 // ==========================================
-// ম্যাপ ড্রয়িং ও ইন্টারঅ্যাক্টিভ ক্লিক
+// ম্যাপ ড্রয়িং, বাস্তবসম্মত ব্যাকগ্রাউন্ড, জুম ও ড্র্যাগ
 // ==========================================
 const canvas = document.getElementById('dhakaCanvas');
 const ctx = canvas.getContext('2d');
+const tooltip = document.getElementById('tooltip');
 
 function resizeCanvas() {
     canvas.width = canvas.parentElement.clientWidth;
@@ -631,55 +670,217 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
-function getPos(idx) {
-    const padX = 65, padY = 50;
+// নর্মালাইজড কো-অর্ডিনেট থেকে ক্যানভাস পিক্সেলে রূপান্তর
+function normToScreen(nx, ny) {
+    const padX = 70, padY = 50;
+    const baseX = padX + nx * (canvas.width - padX * 2);
+    const baseY = padY + ny * (canvas.height - padY * 2);
     return {
-        x: padX + coords[idx].x * (canvas.width - padX * 2),
-        y: padY + coords[idx].y * (canvas.height - padY * 2)
+        x: baseX * cam.scale + cam.offsetX,
+        y: baseY * cam.scale + cam.offsetY
     };
 }
 
-// ম্যাপের রাস্তায় ক্লিক করলে ব্লক/আনব্লক হবে
-canvas.addEventListener('click', (e) => {
+function getPos(idx) {
+    return normToScreen(coords[idx].x, coords[idx].y);
+}
+
+function toggleKmLabels() {
+    showKm = !showKm;
+    document.getElementById('btn-km').classList.toggle('active', showKm);
+    drawMap();
+}
+
+function zoomMap(factor, centerX = canvas.width / 2, centerY = canvas.height / 2) {
+    const newScale = Math.min(Math.max(cam.scale * factor, 0.6), 4.5);
+    const ratio = newScale / cam.scale;
+    cam.offsetX = centerX - (centerX - cam.offsetX) * ratio;
+    cam.offsetY = centerY - (centerY - cam.offsetY) * ratio;
+    cam.scale = newScale;
+    drawMap();
+}
+
+function resetCamera() {
+    cam = { scale: 1, offsetX: 0, offsetY: 0 };
+    drawMap();
+}
+
+// মাউস হুইল জুম
+canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    zoomMap(e.deltaY < 0 ? 1.15 : 0.87, mx, my);
+});
+
+// মাউস ড্র্যাগ (Pan) এবং হোভার
+canvas.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    hasMoved = false;
+    dragStart = { x: e.clientX - cam.offsetX, y: e.clientY - cam.offsetY };
+});
+
+canvas.addEventListener('mousemove', (e) => {
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
 
+    if (isDragging) {
+        hasMoved = true;
+        cam.offsetX = e.clientX - dragStart.x;
+        cam.offsetY = e.clientY - dragStart.y;
+        tooltip.style.display = 'none';
+        drawMap();
+        return;
+    }
+
+    // রাস্তার ওপর হোভার ডিটেকশন
+    hoveredRoad = null;
     for (let r of roads) {
         const p1 = getPos(r.u), p2 = getPos(r.v);
         const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
-        if (Math.hypot(mx - midX, my - midY) < 14) {
-            r.closed = !r.closed;
-            renderClosedRoads();
-            drawMap();
+        if (Math.hypot(mx - midX, my - midY) < 16) {
+            hoveredRoad = r;
             break;
         }
     }
+
+    if (hoveredRoad) {
+        canvas.style.cursor = 'pointer';
+        tooltip.style.display = 'block';
+        tooltip.style.left = (mx + 14) + 'px';
+        tooltip.style.top = (my + 14) + 'px';
+        tooltip.innerHTML = `<strong>Road #${hoveredRoad.id}:</strong> ${places[hoveredRoad.u]} ↔ ${places[hoveredRoad.v]}<br>
+                             Distance: <b>${hoveredRoad.dist} km</b> | Status: <b style="color:${hoveredRoad.closed ? '#f87171' : '#4ade80'}">${hoveredRoad.closed ? 'BLOCKED' : 'OPEN'}</b><br>
+                             <span style="color:#94a3b8; font-size:10px;">(Click to ${hoveredRoad.closed ? 'unblock' : 'block'})</span>`;
+    } else {
+        canvas.style.cursor = 'grab';
+        tooltip.style.display = 'none';
+    }
+    drawMap();
 });
+
+canvas.addEventListener('mouseup', (e) => {
+    isDragging = false;
+    if (!hasMoved && hoveredRoad) {
+        hoveredRoad.closed = !hoveredRoad.closed;
+        renderClosedRoads();
+        drawMap();
+    }
+});
+
+// বাস্তবসম্মত ঢাকার নদী, লেক ও গ্রিড ব্যাকগ্রাউন্ড আঁকা
+function drawDhakaGeography() {
+    // ১. ম্যাপ গ্রিড (Latitude/Longitude style)
+    ctx.strokeStyle = 'rgba(51, 65, 85, 0.18)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx <= 1; gx += 0.1) {
+        const p1 = normToScreen(gx, -0.1), p2 = normToScreen(gx, 1.1);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+    for (let gy = 0; gy <= 1; gy += 0.1) {
+        const p1 = normToScreen(-0.1, gy), p2 = normToScreen(1.1, gy);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+
+    // ২. তুরাগ ও বুড়িগঙ্গা নদী (পশ্চিম ও দক্ষিণ সীমানা)
+    const westRiver = [
+        {x: 0.30, y: -0.05}, {x: 0.18, y: 0.12}, {x: 0.08, y: 0.28}, {x: 0.02, y: 0.45},
+        {x: 0.07, y: 0.62}, {x: 0.22, y: 0.78}, {x: 0.38, y: 0.87}, {x: 0.56, y: 0.93},
+        {x: 0.78, y: 0.98}
+    ];
+    ctx.beginPath();
+    westRiver.forEach((pt, i) => {
+        const s = normToScreen(pt.x, pt.y);
+        if (i === 0) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+    });
+    ctx.strokeStyle = 'rgba(14, 165, 233, 0.16)';
+    ctx.lineWidth = 24 * cam.scale;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // ৩. বালু নদী (পূর্ব সীমানা)
+    const eastRiver = [
+        {x: 0.62, y: -0.05}, {x: 0.72, y: 0.18}, {x: 0.79, y: 0.42},
+        {x: 0.81, y: 0.68}, {x: 0.83, y: 0.95}
+    ];
+    ctx.beginPath();
+    eastRiver.forEach((pt, i) => {
+        const s = normToScreen(pt.x, pt.y);
+        if (i === 0) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+    });
+    ctx.strokeStyle = 'rgba(14, 165, 233, 0.14)';
+    ctx.lineWidth = 18 * cam.scale;
+    ctx.stroke();
+
+    // ৪. হাতিরঝিল লেক (তেজগাঁও-গুলশান-রামপুরা মাঝখানে)
+    const hatirjheel = [{x: 0.46, y: 0.51}, {x: 0.53, y: 0.51}, {x: 0.59, y: 0.53}];
+    ctx.beginPath();
+    hatirjheel.forEach((pt, i) => {
+        const s = normToScreen(pt.x, pt.y);
+        if (i === 0) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+    });
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.lineWidth = 8 * cam.scale;
+    ctx.stroke();
+
+    // নদীর নাম লেখা
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.font = `italic ${Math.max(10, 11 * cam.scale)}px sans-serif`;
+    let pBuriganga = normToScreen(0.24, 0.83);
+    ctx.fillText("Buriganga River", pBuriganga.x, pBuriganga.y);
+    let pTurag = normToScreen(0.03, 0.26);
+    ctx.fillText("Turag River", pTurag.x, pTurag.y);
+    let pBalu = normToScreen(0.76, 0.36);
+    ctx.fillText("Balu River", pBalu.x, pBalu.y);
+}
 
 function drawMap() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // ১. রাস্তা আঁকা
+    // ০. ঢাকার ভৌগোলিক ব্যাকগ্রাউন্ড
+    drawDhakaGeography();
+
+    // ১. সব রাস্তা ও দূরত্ব (km) আঁকা
     roads.forEach(r => {
         const p1 = getPos(r.u), p2 = getPos(r.v);
+        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+        const isHovered = (hoveredRoad && hoveredRoad.id === r.id);
+
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
 
         if (r.closed) {
-            ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+            ctx.strokeStyle = isHovered ? '#f87171' : 'rgba(239, 68, 68, 0.6)';
             ctx.setLineDash([5, 5]);
-            ctx.lineWidth = 2;
+            ctx.lineWidth = isHovered ? 3.5 : 2;
             ctx.stroke();
             ctx.setLineDash([]);
+
             ctx.fillStyle = '#ef4444';
             ctx.font = 'bold 14px sans-serif';
-            ctx.fillText('✕', (p1.x + p2.x) / 2 - 5, (p1.y + p2.y) / 2 + 5);
+            ctx.fillText('✕', mx - 5, my + 5);
         } else {
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = isHovered ? '#38bdf8' : 'rgba(148, 163, 184, 0.28)';
+            ctx.lineWidth = isHovered ? 3 : 1.6;
             ctx.stroke();
+
+            // রাস্তার দূরত্ব (km) ব্যাজ আকারে দেখানো
+            if (showKm && cam.scale >= 0.85) {
+                const label = `${r.dist}`;
+                ctx.font = '9px sans-serif';
+                const w = ctx.measureText(label).width + 6;
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+                ctx.fillRect(mx - w / 2, my - 6, w, 12);
+                ctx.fillStyle = isHovered ? '#38bdf8' : '#94a3b8';
+                ctx.fillText(label, mx - w / 2 + 3, my + 3);
+            }
         }
     });
 
@@ -697,7 +898,7 @@ function drawMap() {
         } else continue;
 
         ctx.strokeStyle = seg.type === 'urgent' ? '#f43f5e' : (seg.type === 'return' ? '#a855f7' : '#38bdf8');
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = 4;
         ctx.stroke();
     }
 
@@ -707,10 +908,10 @@ function drawMap() {
         const isWh = (i === WAREHOUSE);
         const pHere = parcelQueue.find(p => p.dest === i);
 
-        let col = '#475569', rad = 4.5;
-        if (isWh) { col = '#f59e0b'; rad = 8.5; }
+        let col = '#64748b', rad = 4.5;
+        if (isWh) { col = '#f59e0b'; rad = 9; }
         else if (pHere) {
-            col = !pHere.reachable ? '#64748b' : (pHere.priority === 'U' ? '#f43f5e' : '#38bdf8');
+            col = !pHere.reachable ? '#475569' : (pHere.priority === 'U' ? '#f43f5e' : '#38bdf8');
             rad = 7;
         }
 
@@ -718,11 +919,11 @@ function drawMap() {
         ctx.arc(pos.x, pos.y, rad, 0, Math.PI * 2);
         ctx.fillStyle = col;
         ctx.fill();
-        ctx.strokeStyle = '#0b1120';
+        ctx.strokeStyle = '#090d16';
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        ctx.fillStyle = (isWh || pHere) ? '#f8fafc' : '#94a3b8';
+        ctx.fillStyle = (isWh || pHere) ? '#f8fafc' : '#cbd5e1';
         ctx.font = (isWh || pHere) ? 'bold 11px sans-serif' : '10px sans-serif';
         ctx.fillText(places[i], pos.x + 8, pos.y + 3);
     }
@@ -733,8 +934,11 @@ function drawMap() {
         const t = Math.min(animProg - idx, 1);
         const seg = animSeq[idx];
         const p1 = getPos(seg.from), p2 = getPos(seg.to);
+        const vx = p1.x + (p2.x - p1.x) * t;
+        const vy = p1.y + (p2.y - p1.y) * t;
+
         ctx.beginPath();
-        ctx.arc(p1.x + (p2.x - p1.x) * t, p1.y + (p2.y - p1.y) * t, 7, 0, Math.PI * 2);
+        ctx.arc(vx, vy, 8, 0, Math.PI * 2);
         ctx.fillStyle = '#4ade80';
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
