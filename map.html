@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dhaka Parcel Delivery Routing Visualization</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #0f172a; color: #e2e8f0; display: flex; height: 100vh; overflow: hidden; }
+        
+        /* বাম পাশের ম্যাপ এরিয়া */
+        #map-container { flex: 1; position: relative; background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%); }
+        canvas { width: 100%; height: 100%; display: block; }
+        
+        /* ম্যাপের ওপরের লিজেন্ড */
+        .legend {
+            position: absolute; top: 16px; left: 16px; background: rgba(15, 23, 42, 0.88);
+            border: 1px solid #334155; padding: 12px 16px; border-radius: 10px; font-size: 13px;
+            backdrop-filter: blur(6px);
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .legend-item:last-child { margin-bottom: 0; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+        /* ডান পাশের ড্যাশবোর্ড প্যানেল */
+        #sidebar {
+            width: 390px; background: #1e293b; border-left: 1px solid #334155;
+            display: flex; flex-direction: column; height: 100vh; overflow-y: auto; padding: 20px;
+        }
+        h1 { font-size: 18px; color: #38bdf8; margin-bottom: 4px; }
+        .subtitle { font-size: 12px; color: #94a3b8; margin-bottom: 16px; }
+
+        /* রিপোর্ট কার্ড গ্রিড */
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+        .stat-card { background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #334155; }
+        .stat-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
+        .stat-val { font-size: 18px; font-weight: bold; color: #f8fafc; margin-top: 2px; }
+        .stat-val.green { color: #4ade80; }
+        .stat-val.amber { color: #fbbf24; }
+
+        /* ট্রিপ কন্ট্রোল বাটন */
+        .controls { background: #0f172a; padding: 14px; border-radius: 10px; border: 1px solid #334155; margin-bottom: 18px; }
+        .trip-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        button {
+            background: #334155; color: #f8fafc; border: none; padding: 7px 12px; border-radius: 6px;
+            cursor: pointer; font-size: 12px; font-weight: 600; transition: 0.2s;
+        }
+        button:hover { background: #475569; }
+        button.active { background: #0284c7; color: white; }
+        button.play-btn { background: #16a34a; width: 100%; padding: 9px; font-size: 13px; }
+        button.play-btn:hover { background: #15803d; }
+
+        /* রুট লগ লিস্ট */
+        .section-title { font-size: 13px; font-weight: 700; color: #cbd5e1; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .step-card {
+            background: #0f172a; border-left: 4px solid #38bdf8; padding: 10px 12px;
+            border-radius: 6px; margin-bottom: 8px; font-size: 12.5px;
+        }
+        .step-card.urgent { border-left-color: #f43f5e; }
+        .step-card.return { border-left-color: #a855f7; }
+        .badge {
+            display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px;
+            font-weight: bold; margin-left: 6px;
+        }
+        .badge-u { background: rgba(244, 63, 94, 0.2); color: #fb7185; }
+        .badge-n { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+        .route-path { color: #94a3b8; font-size: 11.5px; margin-top: 4px; line-height: 1.4; }
+
+        #error-box {
+            display: none; background: #7f1d1d; color: #fecaca; padding: 16px; border-radius: 8px;
+            margin: 20px; border: 1px solid #ef4444;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="map-container">
+        <div id="error-box">
+            <strong>data.js পাওয়া যায়নি!</strong><br>
+            আগে আপনার C++ প্রোগ্রামটি রান করুন যাতে <code>data.js</code> ফাইলটি তৈরি হয়, তারপর এই পেজটি রিফ্রেশ (F5) করুন।
+        </div>
+        <canvas id="dhakaMap"></canvas>
+        <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:#f59e0b; box-shadow:0 0 8px #f59e0b;"></span> Warehouse (Farmgate)</div>
+            <div class="legend-item"><span class="dot" style="background:#f43f5e;"></span> Urgent Parcel (U)</div>
+            <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span> Normal Parcel (N)</div>
+            <div class="legend-item"><span class="dot" style="background:#64748b;"></span> Unreachable / Blocked</div>
+            <div class="legend-item"><span style="color:#ef4444; font-weight:bold;">✕</span> Closed Road</div>
+        </div>
+    </div>
+
+    <div id="sidebar">
+        <h1>Dhaka Smart Dispatch</h1>
+        <div class="subtitle">C++ DSA Routing & Knapsack Visualizer</div>
+
+        <div class="stats-grid" id="stats-grid"></div>
+
+        <div class="controls">
+            <div class="section-title">Select Trip</div>
+            <div class="trip-buttons" id="trip-buttons"></div>
+            <button class="play-btn" onclick="startAnimation()">▶ Replay Delivery Animation</button>
+        </div>
+
+        <div class="section-title" id="trip-heading">Trip Details</div>
+        <div id="trip-steps"></div>
+    </div>
+
+    <!-- C++ থেকে জেনারেট হওয়া ফাইল লোড হচ্ছে -->
+    <script src="data.js"></script>
+
+    <script>
+        if (typeof DELIVERY_DATA === 'undefined') {
+            document.getElementById('error-box').style.display = 'block';
+            throw new Error("data.js not loaded");
+        }
+
+        const canvas = document.getElementById('dhakaMap');
+        const ctx = canvas.getContext('2d');
+
+        // ঢাকার ৪৪টি এলাকার ভৌগোলিক অবস্থান অনুযায়ী নর্মালাইজড স্থানাঙ্ক (x: 0-1, y: 0-1)
+        const coords = [
+            {x: 0.42, y: 0.06}, // 0: Uttara
+            {x: 0.46, y: 0.13}, // 1: Airport
+            {x: 0.50, y: 0.20}, // 2: Khilkhet
+            {x: 0.53, y: 0.27}, // 3: Karil Bishwa Road
+            {x: 0.47, y: 0.36}, // 4: Banani (Rakoll)
+            {x: 0.36, y: 0.26}, // 5: ECB Chattar
+            {x: 0.54, y: 0.35}, // 6: Gulshan-2
+            {x: 0.45, y: 0.43}, // 7: Mohakhali
+            {x: 0.24, y: 0.18}, // 8: Pallabi
+            {x: 0.31, y: 0.23}, // 9: Kalshi
+            {x: 0.25, y: 0.29}, // 10: Mirpur-10
+            {x: 0.17, y: 0.31}, // 11: Mirpur-2
+            {x: 0.15, y: 0.40}, // 12: Technical
+            {x: 0.31, y: 0.41}, // 13: Agargaon
+            {x: 0.07, y: 0.42}, // 14: Gabtoli
+            {x: 0.18, y: 0.46}, // 15: Technical-15
+            {x: 0.20, y: 0.54}, // 16: Mohammadpur
+            {x: 0.26, y: 0.50}, // 17: Shyamoli
+            {x: 0.31, y: 0.55}, // 18: Asad Gate
+            {x: 0.31, y: 0.64}, // 19: Dhanmondi
+            {x: 0.64, y: 0.27}, // 20: Bashundhara
+            {x: 0.63, y: 0.35}, // 21: Natun Bazar
+            {x: 0.62, y: 0.43}, // 22: Badda
+            {x: 0.54, y: 0.43}, // 23: Gulshan-1
+            {x: 0.38, y: 0.66}, // 24: Science Lab
+            {x: 0.62, y: 0.52}, // 25: Rampura
+            {x: 0.72, y: 0.52}, // 26: Aftabnagar
+            {x: 0.72, y: 0.60}, // 27: Banashree
+            {x: 0.60, y: 0.62}, // 28: Malibagh
+            {x: 0.55, y: 0.59}, // 29: Mouchak
+            {x: 0.39, y: 0.52}, // 30: Farmgate (Warehouse)
+            {x: 0.49, y: 0.56}, // 31: Moghbazar
+            {x: 0.46, y: 0.68}, // 32: Shahbagh
+            {x: 0.44, y: 0.50}, // 33: Tejgaon
+            {x: 0.36, y: 0.73}, // 34: New Market
+            {x: 0.38, y: 0.81}, // 35: Azimpur
+            {x: 0.54, y: 0.67}, // 36: Kakrail
+            {x: 0.62, y: 0.75}, // 37: Motijheel
+            {x: 0.68, y: 0.71}, // 38: Kamalapur
+            {x: 0.71, y: 0.80}, // 39: Motijheel-2
+            {x: 0.74, y: 0.88}, // 40: Jatrabari
+            {x: 0.45, y: 0.76}, // 41: DU
+            {x: 0.42, y: 0.94}, // 42: Keraniganj
+            {x: 0.54, y: 0.89}  // 43: Sadarghat
+        ];
+
+        let currentTripIdx = 0;
+        let fullSequence = [];
+        let animProgress = 0;
+        let animFrameId = null;
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            drawMap();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function getPos(idx) {
+            const padX = 70, padY = 50;
+            return {
+                x: padX + coords[idx].x * (canvas.width - padX * 2),
+                y: padY + coords[idx].y * (canvas.height - padY * 2)
+            };
+        }
+
+        function initDashboard() {
+            const r = DELIVERY_DATA.report;
+            document.getElementById('stats-grid').innerHTML = `
+                <div class="stat-card"><div class="stat-label">Total / Delivered</div><div class="stat-val">${r.delivered} / ${r.totalParcels}</div></div>
+                <div class="stat-card"><div class="stat-label">Total Trips</div><div class="stat-val amber">${r.totalTrips}</div></div>
+                <div class="stat-card"><div class="stat-label">Total Distance</div><div class="stat-val">${r.dailyDistance} km</div></div>
+                <div class="stat-card"><div class="stat-label">Est. Revenue</div><div class="stat-val green">${r.dailyRevenue} BDT</div></div>
+            `;
+
+            const btnContainer = document.getElementById('trip-buttons');
+            if (DELIVERY_DATA.trips.length === 0) {
+                btnContainer.innerHTML = `<span style="font-size:12px; color:#94a3b8;">No trips dispatched (All unreachable).</span>`;
+                return;
+            }
+
+            DELIVERY_DATA.trips.forEach((trip, idx) => {
+                const btn = document.createElement('button');
+                btn.innerText = `Trip #${trip.tripNo} (${trip.loadWeight}kg)`;
+                btn.onclick = () => selectTrip(idx);
+                if (idx === 0) btn.classList.add('active');
+                btnContainer.appendChild(btn);
+            });
+
+            selectTrip(0);
+        }
+
+        function selectTrip(idx) {
+            currentTripIdx = idx;
+            document.querySelectorAll('#trip-buttons button').forEach((b, i) => {
+                b.classList.toggle('active', i === idx);
+            });
+
+            const trip = DELIVERY_DATA.trips[idx];
+            document.getElementById('trip-heading').innerText = `Trip #${trip.tripNo} Route (${trip.totalDist.toFixed(1)} km)`;
+
+            const stepsDiv = document.getElementById('trip-steps');
+            stepsDiv.innerHTML = '';
+            fullSequence = [];
+
+            trip.stops.forEach(stop => {
+                const isU = stop.priority === 'U';
+                const pathNames = stop.path.map(n => DELIVERY_DATA.places[n]).join(' → ');
+                stepsDiv.innerHTML += `
+                    <div class="step-card ${isU ? 'urgent' : ''}">
+                        <div><strong>${stop.parcelId}</strong> → ${DELIVERY_DATA.places[stop.to]} 
+                        <span class="badge ${isU ? 'badge-u' : 'badge-n'}">${isU ? 'URGENT' : 'NORMAL'}</span></div>
+                        <div class="route-path">${pathNames} <strong>(${stop.dist.toFixed(1)} km)</strong></div>
+                    </div>
+                `;
+                for (let i = 0; i < stop.path.length - 1; i++) {
+                    fullSequence.push({ from: stop.path[i], to: stop.path[i+1], type: isU ? 'urgent' : 'normal' });
+                }
+            });
+
+            // Return route
+            const retNames = trip.returnPath.map(n => DELIVERY_DATA.places[n]).join(' → ');
+            stepsDiv.innerHTML += `
+                <div class="step-card return">
+                    <div><strong>Return to Warehouse</strong> (${DELIVERY_DATA.places[DELIVERY_DATA.warehouse]})</div>
+                    <div class="route-path">${retNames} <strong>(${trip.returnDist.toFixed(1)} km)</strong></div>
+                </div>
+            `;
+            for (let i = 0; i < trip.returnPath.length - 1; i++) {
+                fullSequence.push({ from: trip.returnPath[i], to: trip.returnPath[i+1], type: 'return' });
+            }
+
+            startAnimation();
+        }
+
+        function startAnimation() {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            animProgress = 0;
+            function step() {
+                animProgress += 0.035; // গাড়ির গতি
+                drawMap();
+                if (animProgress < fullSequence.length) {
+                    animFrameId = requestAnimationFrame(step);
+                }
+            }
+            animFrameId = requestAnimationFrame(step);
+        }
+
+        function drawMap() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // ১. সব রাস্তা আঁকা
+            DELIVERY_DATA.roads.forEach(road => {
+                const p1 = getPos(road.u);
+                const p2 = getPos(road.v);
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+
+                if (road.closed) {
+                    ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+                    ctx.setLineDash([5, 5]);
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // বন্ধ রাস্তার মাঝখানে লাল ক্রস (X)
+                    const mx = (p1.x + p2.x) / 2;
+                    const my = (p1.y + p2.y) / 2;
+                    ctx.fillStyle = '#ef4444';
+                    ctx.font = 'bold 14px sans-serif';
+                    ctx.fillText('✕', mx - 5, my + 5);
+                } else {
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+            });
+
+            // ২. অ্যাক্টিভ ট্রিপের রুট হাইলাইট করা
+            const completedEdges = Math.floor(animProgress);
+            for (let i = 0; i < fullSequence.length; i++) {
+                const seg = fullSequence[i];
+                const p1 = getPos(seg.from);
+                const p2 = getPos(seg.to);
+
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                if (i < completedEdges) {
+                    ctx.lineTo(p2.x, p2.y);
+                } else if (i === completedEdges) {
+                    const t = animProgress - completedEdges;
+                    ctx.lineTo(p1.x + (p2.x - p1.x) * t, p1.y + (p2.y - p1.y) * t);
+                } else {
+                    continue;
+                }
+
+                ctx.strokeStyle = seg.type === 'urgent' ? '#f43f5e' : (seg.type === 'return' ? '#a855f7' : '#38bdf8');
+                ctx.lineWidth = 3.5;
+                ctx.stroke();
+            }
+
+            // ৩. ঢাকার ৪৪টি লোকেশন নোড আঁকা
+            for (let i = 0; i < DELIVERY_DATA.places.length; i++) {
+                const pos = getPos(i);
+                const isWarehouse = (i === DELIVERY_DATA.warehouse);
+                const parcelHere = DELIVERY_DATA.parcels.find(p => p.dest === i);
+
+                let color = '#475569';
+                let radius = 4.5;
+
+                if (isWarehouse) {
+                    color = '#f59e0b';
+                    radius = 8.5;
+                } else if (parcelHere) {
+                    if (!parcelHere.reachable) color = '#64748b';
+                    else color = parcelHere.priority === 'U' ? '#f43f5e' : '#38bdf8';
+                    radius = 7;
+                }
+
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // এলাকার নাম লেখা
+                ctx.fillStyle = (isWarehouse || parcelHere) ? '#f8fafc' : '#94a3b8';
+                ctx.font = (isWarehouse || parcelHere) ? 'bold 11px sans-serif' : '10px sans-serif';
+                ctx.fillText(DELIVERY_DATA.places[i], pos.x + 8, pos.y + 3);
+            }
+
+            // ৪. চলন্ত ডেলিভারি ভ্যান আঁকা
+            if (fullSequence.length > 0) {
+                const idx = Math.min(Math.floor(animProgress), fullSequence.length - 1);
+                const t = Math.min(animProgress - idx, 1);
+                const seg = fullSequence[idx];
+                const p1 = getPos(seg.from);
+                const p2 = getPos(seg.to);
+                const vx = p1.x + (p2.x - p1.x) * t;
+                const vy = p1.y + (p2.y - p1.y) * t;
+
+                ctx.beginPath();
+                ctx.arc(vx, vy, 7, 0, Math.PI * 2);
+                ctx.fillStyle = '#4ade80';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        }
+
+        resizeCanvas();
+        initDashboard();
+    </script>
+</body>
+</html>
