@@ -1,67 +1,69 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-const int V=44;
-const int MAX_ROADS=120;
-const int MAX_PARCELS=100;
-const int CAPACITY=15;
-const double INF=1000000.0;
+const int V = 44;
+const int MAX_ROADS = 120;
+const int MAX_PARCELS = 100;
+const int CAPACITY = 15;
+const double INF = 1000000.0;
 
-struct Road{
-    int u,v;
+struct Road {
+    int u, v;
     double distance;
     bool closed;
 };
 
-struct Parcel{
-    int id,destination,weight;
+struct Parcel {
+    string id; // অটোমেটিক Alphanumeric ID-এর জন্য string করা হলো
+    int destination, weight;
     char priority;
-    double revenue,fromWarehouse;
+    double revenue, fromWarehouse;
     bool delivered;
+    bool reachable; 
 };
 
 Road roads[MAX_ROADS];
-int roadCount=0;
+int roadCount = 0;
 
 double shortest[V][V];
 int nextVertex[V][V];
 bool adjacency[V][V];
 
-const char *place[V]={
-    "Uttara","Airport","Khilkhet","Karil Bishwa Road",
-    "Banani (Rakoll)","ECB Chattar","Gulshan-2","Mohakhali",
-    "Pallabi","Kalshi","Mirpur-10","Mirpur-2",
-    "Technical","Agargaon","Gabtoli","Technical-15",
-    "Mohammadpur","Shyamoli","Asad Gate","Dhanmondi",
-    "Bashundhara","Natun Bazar","Badda","Gulshan-1",
-    "Science Lab","Rampura","Aftabnagar","Banashree",
-    "Malibagh","Mouchak","Farmgate","Moghbazar",
-    "Shahbagh","Tejgaon","New Market","Azimpur",
-    "Kakrail","Motijheel","Kamalapur","Motijheel-2",
-    "Jatrabari","DU","Keraniganj","Sadarghat"
+const char *place[V] = {
+    "Uttara", "Airport", "Khilkhet", "Karil Bishwa Road",
+    "Banani (Rakoll)", "ECB Chattar", "Gulshan-2", "Mohakhali",
+    "Pallabi", "Kalshi", "Mirpur-10", "Mirpur-2",
+    "Technical", "Agargaon", "Gabtoli", "Technical-15",
+    "Mohammadpur", "Shyamoli", "Asad Gate", "Dhanmondi",
+    "Bashundhara", "Natun Bazar", "Badda", "Gulshan-1",
+    "Science Lab", "Rampura", "Aftabnagar", "Banashree",
+    "Malibagh", "Mouchak", "Farmgate", "Moghbazar",
+    "Shahbagh", "Tejgaon", "New Market", "Azimpur",
+    "Kakrail", "Motijheel", "Kamalapur", "Motijheel-2",
+    "Jatrabari", "DU", "Keraniganj", "Sadarghat"
 };
 
-void addRoad(int u,int v,double d){
-    if(roadCount>=MAX_ROADS){
+void addRoad(int u, int v, double d) {
+    if (roadCount >= MAX_ROADS) {
         return;
     }
-    roads[roadCount].u=u;
-    roads[roadCount].v=v;
-    roads[roadCount].distance=d;
-    roads[roadCount].closed=false;
+    roads[roadCount].u = u;
+    roads[roadCount].v = v;
+    roads[roadCount].distance = d;
+    roads[roadCount].closed = false;
     roadCount++;
 }
 
-void buildMap(){
+void buildMap() {
     addRoad(0,1,3.3); addRoad(0,8,10.5);
     addRoad(1,2,2.6); addRoad(2,3,1.5);
-    addRoad(3,5,4.5); addRoad(3,20,1.1); addRoad(3,4,4.4);
+    addRoad(3,5,4.5); addRoad(3,20,1.1); 
     addRoad(4,5,3.9); addRoad(4,31,1.5);
     addRoad(5,9,1.8); addRoad(5,30,3.9);
     addRoad(6,23,1.6); addRoad(6,21,1.5);
-    addRoad(7,13,3.5); addRoad(7,31,2.0); addRoad(7,30,2.9);
-    addRoad(7,24,2.2);
-    addRoad(8,9,2.2); addRoad(8,10,2.3); addRoad(8,11,2.5);
+    addRoad(7,13,3.5); addRoad(7,31,2.0); 
+    addRoad(7,24,2.2); addRoad(3,4,4.4);
+    addRoad(8,9,2.2); addRoad(8,10,2.3); 
     addRoad(9,10,3.2); addRoad(10,11,2.5);
     addRoad(10,13,3.8); addRoad(11,12,1.8);
     addRoad(12,14,1.8); addRoad(12,15,1.7);
@@ -94,438 +96,395 @@ void buildMap(){
     addRoad(38,40,1.0); addRoad(39,40,3.5);
     addRoad(39,43,4.2); addRoad(40,41,2.2);
     addRoad(40,42,3.5); addRoad(41,43,2.5);
-    addRoad(42,43,4.5);
+    addRoad(42,43,4.5); addRoad(7,30,2.9);
+    addRoad(8,11,2.5);
 }
 
-void prepareGraph(){
-    for(int i=0; i<V; i++){
-        for(int j=0; j<V; j++){
-            adjacency[i][j]=false;
-            if(i==j){
-                shortest[i][j]=0;
-                nextVertex[i][j]=i;
-            }
-            else{
-                shortest[i][j]=INF;
-                nextVertex[i][j]=-1;
+void prepareGraph() {
+    for (int i = 0; i < V; i++) {
+        for (int j = 0; j < V; j++) {
+            adjacency[i][j] = false;
+            if (i == j) {
+                shortest[i][j] = 0;
+                nextVertex[i][j] = i;
+            } else {
+                shortest[i][j] = INF;
+                nextVertex[i][j] = -1;
             }
         }
     }
 
-    for(int i=0; i<roadCount; i++){
-        if(roads[i].closed==true){
+    for (int i = 0; i < roadCount; i++) {
+        if (roads[i].closed == true) {
             continue;
         }
 
-        int u=roads[i].u;
-        int v=roads[i].v;
-        double d=roads[i].distance;
+        int u = roads[i].u;
+        int v = roads[i].v;
+        double d = roads[i].distance;
 
-        adjacency[u][v]=true;
-        adjacency[v][u]=true;
+        adjacency[u][v] = true;
+        adjacency[v][u] = true;
 
-        shortest[u][v]=d;
-        shortest[v][u]=d;
-
-        nextVertex[u][v]=v;
-        nextVertex[v][u]=u;
+        if (d < shortest[u][v]) {
+            shortest[u][v] = d;
+            shortest[v][u] = d;
+            nextVertex[u][v] = v;
+            nextVertex[v][u] = u;
+        }
     }
 
-    // Floyd-Warshall
-    for(int k=0; k<V; k++){
-        for(int i=0; i<V; i++){
-            for(int j=0; j<V; j++){
-                if(shortest[i][k]<INF && shortest[k][j]<INF && shortest[i][k]+shortest[k][j]<shortest[i][j]){
-                    shortest[i][j]=shortest[i][k]+shortest[k][j];
-                    nextVertex[i][j]=nextVertex[i][k];
+    for (int k = 0; k < V; k++) {
+        for (int i = 0; i < V; i++) {
+            for (int j = 0; j < V; j++) {
+                if (shortest[i][k] < INF && shortest[k][j] < INF && shortest[i][k] + shortest[k][j] < shortest[i][j]) {
+                    shortest[i][j] = shortest[i][k] + shortest[k][j];
+                    nextVertex[i][j] = nextVertex[i][k];
                 }
             }
         }
     }
 }
 
-bool bfsReachable(int start,int target){
-    bool visited[V]={false};
-
+bool bfsReachable(int start, int target) {
+    bool visited[V] = {false};
     int q[V];
-    int front=0;
-    int rear=0;
+    int front = 0, rear = 0;
 
-    q[rear]=start;
-    rear++;
+    q[rear++] = start;
+    visited[start] = true;
 
-    visited[start]=true;
-
-    while(front<rear){
-        int u=q[front];
-        front++;
-
-        if(u==target){
+    while (front < rear) {
+        int u = q[front++];
+        if (u == target) {
             return true;
         }
 
-        for(int v=0; v<V; v++){
-            if(adjacency[u][v]==true && visited[v]==false){
-                visited[v]=true;
-                q[rear]=v;
-                rear++;
+        for (int v = 0; v < V; v++) {
+            if (adjacency[u][v] == true && visited[v] == false) {
+                visited[v] = true;
+                q[rear++] = v;
             }
         }
     }
-
     return false;
 }
 
-void printRoute(int from,int to){
-    if(nextVertex[from][to]==-1){
-        cout<<"No route available\n";
+void printRoute(int from, int to) {
+    if (nextVertex[from][to] == -1) {
+        cout << "No route available\n";
         return;
     }
-    int cur=from;
-    cout<<place[cur];
-    int steps=0;
-    while(cur!=to && steps<V){
-        cur=nextVertex[cur][to];
-        cout<<" -> "<<place[cur];
+    int cur = from;
+    cout << place[cur];
+    int steps = 0;
+    while (cur != to && steps < V) {
+        cur = nextVertex[cur][to];
+        cout << " -> " << place[cur];
         steps++;
     }
-    cout<<"\n";
+    cout << "\n";
 }
 
-// Merge sort for parcel priority and warehouse distance.
-bool parcelBefore(Parcel a,Parcel b){
-    if(a.priority!=b.priority){
-        if(a.priority=='U'){
-            return true;
-        }
-        else{
-            return false;
-        }
+bool parcelBefore(Parcel a, Parcel b) {
+    if (a.priority != b.priority) {
+        return a.priority == 'U';
     }
-
-    if(a.fromWarehouse!=b.fromWarehouse){
-        return a.fromWarehouse<b.fromWarehouse;
+    if (a.fromWarehouse != b.fromWarehouse) {
+        return a.fromWarehouse < b.fromWarehouse;
     }
-
-    return a.id<b.id;
+    return a.id < b.id;
 }
 
-void merge(Parcel a[],int left,int mid,int right){
+void merge(Parcel a[], int left, int mid, int right) {
     Parcel temp[MAX_PARCELS];
+    int i = left, j = mid + 1, k = left;
 
-    int i=left;
-    int j=mid+1;
-    int k=left;
-
-    while(i<=mid && j<=right){
-        if(parcelBefore(a[i],a[j])){
-            temp[k]=a[i];
-            i++;
+    while (i <= mid && j <= right) {
+        if (parcelBefore(a[i], a[j])) {
+            temp[k++] = a[i++];
+        } else {
+            temp[k++] = a[j++];
         }
-        else{
-            temp[k]=a[j];
-            j++;
-        }
-        k++;
     }
 
-    while(i<=mid){
-        temp[k]=a[i];
-        i++;
-        k++;
-    }
+    while (i <= mid) temp[k++] = a[i++];
+    while (j <= right) temp[k++] = a[j++];
 
-    while(j<=right){
-        temp[k]=a[j];
-        j++;
-        k++;
-    }
-
-    for(i=left; i<=right; i++){
-        a[i]=temp[i];
+    for (i = left; i <= right; i++) {
+        a[i] = temp[i];
     }
 }
-void mergeSort(Parcel a[],int left,int right){
-    if(left>=right) return;
-    int mid=(left+right)/2;
-    mergeSort(a,left,mid);
-    mergeSort(a,mid+1,right);
-    merge(a,left,mid,right);
+
+void mergeSort(Parcel a[], int left, int right) {
+    if (left >= right) return;
+    int mid = (left + right) / 2;
+    mergeSort(a, left, mid);
+    mergeSort(a, mid + 1, right);
+    merge(a, left, mid, right);
 }
 
-// 0/1 knapsack
-void knapsack(Parcel pending[],int n,bool selected[]){
-    int dp[MAX_PARCELS+1][CAPACITY+1]={0};
+void knapsack(Parcel pending[], int n, bool selected[]) {
+    int dp[MAX_PARCELS + 1][CAPACITY + 1] = {0};
 
-    for(int i=1; i<=n; i++){
-        int weight=pending[i-1].weight;
-        int value=(int)round(pending[i-1].revenue);
-        for(int c=0; c<=CAPACITY; c++){
-            dp[i][c]=dp[i-1][c];
-            if(weight<=c){
-                if(dp[i-1][c-weight]+value>dp[i][c]){
-                    dp[i][c]=dp[i-1][c-weight]+value;
+    for (int i = 1; i <= n; i++) {
+        int weight = pending[i - 1].weight;
+        int value = (int)round(pending[i - 1].revenue);
+        
+        if (pending[i - 1].priority == 'U') {
+            value += 10000; 
+        }
+
+        for (int c = 0; c <= CAPACITY; c++) {
+            dp[i][c] = dp[i - 1][c];
+            if (weight <= c) {
+                if (dp[i - 1][c - weight] + value > dp[i][c]) {
+                    dp[i][c] = dp[i - 1][c - weight] + value;
                 }
             }
         }
     }
 
-    for(int i=0; i<n; i++){
-        selected[i]=false;
+    for (int i = 0; i < n; i++) {
+        selected[i] = false;
     }
 
-    int c=CAPACITY;
-
-    for(int i=n; i>=1; i--){
-        if(dp[i][c]!=dp[i-1][c]){
-            selected[i-1]=true;
-            c=c-pending[i-1].weight;
+    int c = CAPACITY;
+    for (int i = n; i >= 1; i--) {
+        if (dp[i][c] != dp[i - 1][c]) {
+            selected[i - 1] = true;
+            c -= pending[i - 1].weight;
         }
     }
 }
 
-int main(){
+void showRoadList() {
+    cout << "\n================ AVAILABLE ROADS ================\n";
+    for (int i = 0; i < roadCount; i++) {
+        cout << setw(2) << i << ": " << place[roads[i].u] << " <-> " << place[roads[i].v]
+             << " (" << roads[i].distance << " km)\n";
+    }
+    cout << "=================================================\n";
+}
+
+void showLocationList() {
+    cout << "\n============== DHAKA LOCATIONS (0-43) ==============\n";
+    for (int i = 0; i < V; i++) {
+        cout << setw(2) << i << ": " << left << setw(20) << place[i];
+        if ((i + 1) % 2 == 0) cout << "\n";
+    }
+    cout << right << "\n====================================================\n";
+}
+
+int main() {
     buildMap();
 
+    char choice;
+    cout << "Do you want to see the Road List before closing roads? (y/n): ";
+    cin >> choice;
+    if (choice == 'y' || choice == 'Y') {
+        showRoadList();
+    }
+
     int closedCount;
-    int closedID=-1;
+    cout << "\nNumber of closed roads: ";
+    cin >> closedCount;
 
-    cout<<"Number of closed roads: ";
-    cin>>closedCount;
+    for (int i = 0; i < closedCount; i++) {
+        int closedID;
+        cout << "Enter closed road ID #" << (i + 1) << " (0 to " << roadCount - 1 << "): ";
+        cin >> closedID;
 
-    if(closedCount>0){
-        cout<<"Enter closed road ID (0 to "<<roadCount-1<<"): ";
-        cin>>closedID;
-
-        if(closedID>=0 && closedID<roadCount){
-            roads[closedID].closed=true;
-        }
-        else{
-            cout<<"Invalid road ID. No road closed.\n";
-            closedID=-1;
+        if (closedID >= 0 && closedID < roadCount) {
+            roads[closedID].closed = true;
+            cout << "-> Closed: " << place[roads[closedID].u] << " <-> " << place[roads[closedID].v] << "\n";
+        } else {
+            cout << "-> Invalid road ID. Skipped.\n";
         }
     }
 
     prepareGraph();
 
-    const int warehouse=30;
+    const int warehouse = 30;
+    cout << "\nAutomatically selected warehouse: " << place[warehouse] << "\n";
 
-    cout<<"\nAutomatically selected warehouse: ";
-    cout<<place[warehouse]<<"\n";
+    showLocationList();
 
     int n;
+    cout << "\nNumber of parcels today: ";
+    cin >> n;
 
-    cout<<"\nNumber of parcels today: ";
-    cin>>n;
-
-    if(n<1 || n>MAX_PARCELS){
-        cout<<"Parcel count must be between 1 and ";
-        cout<<MAX_PARCELS<<".\n";
+    if (n < 1 || n > MAX_PARCELS) {
+        cout << "Parcel count must be between 1 and " << MAX_PARCELS << ".\n";
         return 0;
     }
 
     Parcel parcels[MAX_PARCELS];
 
-    for(int i=0; i<n; i++){
-        cout<<"\nParcel ID: ";
-        cin>>parcels[i].id;
+    for (int i = 0; i < n; i++) {
+        cout << "\n--- Parcel #" << (i + 1) << " ---\n";
 
-        cout<<"Destination vertex (0-43): ";
-        cin>>parcels[i].destination;
+        cout << "Destination vertex (0-43): ";
+        cin >> parcels[i].destination;
 
-        cout<<"Weight (1-8 kg): ";
-        cin>>parcels[i].weight;
+        cout << "Weight (1-8 kg): ";
+        cin >> parcels[i].weight;
 
-        cout<<"Priority (U=Urgent, N=Normal): ";
-        cin>>parcels[i].priority;
+        cout << "Priority (U=Urgent, N=Normal): ";
+        cin >> parcels[i].priority;
+        parcels[i].priority = toupper(parcels[i].priority);
 
-        if(parcels[i].destination<0 || parcels[i].destination>=V || parcels[i].weight<1 || parcels[i].weight>8 || (parcels[i].priority!='U' && parcels[i].priority!='N')){
-            cout<<"Invalid parcel information.\n";
+        if (parcels[i].destination < 0 || parcels[i].destination >= V ||
+            parcels[i].weight < 1 || parcels[i].weight > 8 ||
+            (parcels[i].priority != 'U' && parcels[i].priority != 'N')) {
+            cout << "Invalid parcel information.\n";
             return 0;
         }
 
-        parcels[i].fromWarehouse=shortest[warehouse][parcels[i].destination];
+        // স্বয়ংক্রিয় Alphanumeric ID তৈরি (যেমন: DHK-U1001, DHK-N1002)
+        parcels[i].id = string("DHK-") + parcels[i].priority + to_string(1001 + i);
+        cout << "-> Auto-generated Parcel ID: " << parcels[i].id << "\n";
 
-        parcels[i].revenue=100+parcels[i].fromWarehouse*20;
+        parcels[i].fromWarehouse = shortest[warehouse][parcels[i].destination];
+        parcels[i].revenue = 100 + parcels[i].fromWarehouse * 20;
 
-        if(parcels[i].priority=='U'){
-            parcels[i].revenue=parcels[i].revenue+150;
+        if (parcels[i].priority == 'U') {
+            parcels[i].revenue += 150;
         }
 
-        parcels[i].delivered=false;
+        parcels[i].delivered = false;
+        parcels[i].reachable = true;
     }
 
-    cout<<"\n____________ BFS CONNECTIVITY ____________\n";
-
-    for(int i=0; i<n; i++){
-        bool reachable=bfsReachable(warehouse,parcels[i].destination);
-
-        cout<<"Parcel "<<parcels[i].id<<": ";
-
-        if(reachable==true){
-            cout<<"Reachable.\n";
-        }
-        else{
-            cout<<"Not reachable.\n";
-            parcels[i].delivered=true;
+    cout << "\n____________ BFS CONNECTIVITY ____________\n";
+    for (int i = 0; i < n; i++) {
+        parcels[i].reachable = bfsReachable(warehouse, parcels[i].destination);
+        cout << "Parcel " << parcels[i].id << " (" << place[parcels[i].destination] << "): ";
+        if (parcels[i].reachable) {
+            cout << "Reachable.\n";
+        } else {
+            cout << "Not reachable (Route blocked).\n";
         }
     }
+    cout << "________________________________________\n";
 
-    cout<<"________________________________________\n";
+    int trips = 0;
+    int delivered = 0;
+    double dailyDistance = 0;
+    double dailyRevenue = 0;
 
-    int trips=0;
-    int delivered=0;
-
-    double dailyDistance=0;
-    double dailyRevenue=0;
-
-    while(true){
+    while (true) {
         Parcel pending[MAX_PARCELS];
-        int pendingCount=0;
+        int pendingCount = 0;
 
-        for(int i=0; i<n; i++){
-            if(parcels[i].delivered==false){
-                pending[pendingCount]=parcels[i];
-                pendingCount++;
+        for (int i = 0; i < n; i++) {
+            if (parcels[i].delivered == false && parcels[i].reachable == true) {
+                pending[pendingCount++] = parcels[i];
             }
         }
 
-        if(pendingCount==0){
+        if (pendingCount == 0) {
             break;
         }
 
-        mergeSort(pending,0,pendingCount-1);
+        mergeSort(pending, 0, pendingCount - 1);
 
         bool selected[MAX_PARCELS];
-
-        knapsack(pending,pendingCount,selected);
+        knapsack(pending, pendingCount, selected);
 
         Parcel loaded[MAX_PARCELS];
+        int loadedCount = 0;
+        int loadWeight = 0;
 
-        int loadedCount=0;
-        int loadWeight=0;
-
-        for(int i=0; i<pendingCount; i++){
-            if(selected[i]==true){
-                loaded[loadedCount]=pending[i];
-                loadedCount++;
-
-                loadWeight=loadWeight+pending[i].weight;
+        for (int i = 0; i < pendingCount; i++) {
+            if (selected[i] == true) {
+                loaded[loadedCount++] = pending[i];
+                loadWeight += pending[i].weight;
             }
         }
 
-        if(loadedCount==0){
-            cout<<"No parcel fits in vehicle. Dispatch stopped.\n";
+        if (loadedCount == 0) {
+            cout << "No parcel fits in vehicle. Dispatch stopped.\n";
             break;
         }
 
         trips++;
 
-        cout<<"\n_______________ TRIP "<<trips<<" _______________\n";
-        cout<<"Vehicle capacity: "<<CAPACITY<<" kg\n";
-        cout<<"Loaded weight: "<<loadWeight<<" kg\n";
+        cout << "\n_______________ TRIP " << trips << " _______________\n";
+        cout << "Vehicle capacity: " << CAPACITY << " kg\n";
+        cout << "Loaded weight: " << loadWeight << " kg\n";
 
-        int current=warehouse;
-        double tripDistance=0;
+        int current = warehouse;
+        double tripDistance = 0;
 
-        for(int priorityGroup=0; priorityGroup<2; priorityGroup++){
-            if(priorityGroup==0){
-                cout<<"\n____________ URGENT DELIVERIES ____________\n";
+        for (int priorityGroup = 0; priorityGroup < 2; priorityGroup++) {
+            if (priorityGroup == 0) {
+                cout << "\n____________ URGENT DELIVERIES ____________\n";
+            } else {
+                cout << "\n____________ NORMAL DELIVERIES _____________\n";
             }
-            else{
-                cout<<"\n____________ NORMAL DELIVERIES _____________\n";
-            }
 
-            bool handled[MAX_PARCELS]={false};
+            bool handled[MAX_PARCELS] = {false};
 
-            for(int count=0; count<loadedCount; count++){
-                int best=-1;
+            for (int count = 0; count < loadedCount; count++) {
+                int best = -1;
 
-                for(int i=0; i<loadedCount; i++){
-                    if(handled[i]==true){
-                        continue;
-                    }
+                for (int i = 0; i < loadedCount; i++) {
+                    if (handled[i] == true) continue;
+                    if (priorityGroup == 0 && loaded[i].priority != 'U') continue;
+                    if (priorityGroup == 1 && loaded[i].priority != 'N') continue;
 
-                    if(priorityGroup==0 && loaded[i].priority!='U'){
-                        continue;
-                    }
-
-                    if(priorityGroup==1 && loaded[i].priority!='N'){
-                        continue;
-                    }
-
-                    if(best==-1){
-                        best=i;
-                    }
-                    else{
-                        if(shortest[current][loaded[i].destination]<shortest[current][loaded[best].destination]){
-                            best=i;
-                        }
+                    if (best == -1 || shortest[current][loaded[i].destination] < shortest[current][loaded[best].destination]) {
+                        best = i;
                     }
                 }
 
-                if(best==-1){
+                if (best == -1) {
                     break;
                 }
 
-                Parcel p=loaded[best];
+                Parcel p = loaded[best];
+                handled[best] = true;
 
-                handled[best]=true;
+                cout << "Parcel " << p.id << " destination: " << place[p.destination] << "\n";
+                cout << "Route: ";
+                printRoute(current, p.destination);
 
-                cout<<"Parcel "<<p.id<<" destination: ";
-                cout<<place[p.destination]<<"\n";
+                cout << "Distance: " << fixed << setprecision(1) << shortest[current][p.destination] << " km\n\n";
 
-                cout<<"Route: ";
-                printRoute(current,p.destination);
-
-                cout<<"Distance: "<<fixed<<setprecision(1);
-                cout<<shortest[current][p.destination]<<" km\n\n";
-
-                tripDistance=tripDistance+shortest[current][p.destination];
-
-                current=p.destination;
-
-                dailyRevenue=dailyRevenue+p.revenue;
-
+                tripDistance += shortest[current][p.destination];
+                current = p.destination;
+                dailyRevenue += p.revenue;
                 delivered++;
 
-                for(int j=0; j<n; j++){
-                    if(parcels[j].id==p.id){
-                        parcels[j].delivered=true;
+                for (int j = 0; j < n; j++) {
+                    if (parcels[j].id == p.id) {
+                        parcels[j].delivered = true;
                     }
                 }
             }
         }
 
-        cout<<"Return route: ";
-        printRoute(current,warehouse);
+        cout << "Return route: ";
+        printRoute(current, warehouse);
 
-        cout<<"Return distance: "<<fixed<<setprecision(1);
-        cout<<shortest[current][warehouse]<<" km\n";
+        cout << "Return distance: " << fixed << setprecision(1) << shortest[current][warehouse] << " km\n";
 
-        tripDistance=tripDistance+shortest[current][warehouse];
+        tripDistance += shortest[current][warehouse];
+        dailyDistance += tripDistance;
 
-        dailyDistance=dailyDistance+tripDistance;
-
-        cout<<"Trip distance including return: ";
-        cout<<tripDistance<<" km\n";
-
-        cout<<"Trip completed.\n";
+        cout << "Trip distance including return: " << tripDistance << " km\n";
+        cout << "Trip completed.\n";
     }
 
-    cout<<"\n______________ DAILY REPORT ______________\n";
-
-    cout<<"Warehouse: "<<place[warehouse]<<"\n";
-    cout<<"Total parcels: "<<n<<"\n";
-    cout<<"Delivered: "<<delivered<<"\n";
-    cout<<"Pending/unreachable: "<<n-delivered<<"\n";
-    cout<<"Total trips: "<<trips<<"\n";
-
-    cout<<"Total distance (including return): ";
-    cout<<fixed<<setprecision(1)<<dailyDistance<<" km\n";
-
-    cout<<"Estimated total revenue: ";
-    cout<<(int)round(dailyRevenue)<<" BDT\n";
+    cout << "\n______________ DAILY REPORT ______________\n";
+    cout << "Warehouse: " << place[warehouse] << "\n";
+    cout << "Total parcels: " << n << "\n";
+    cout << "Delivered: " << delivered << "\n";
+    cout << "Pending/unreachable: " << n - delivered << "\n";
+    cout << "Total trips: " << trips << "\n";
+    cout << "Total distance (including return): " << fixed << setprecision(1) << dailyDistance << " km\n";
+    cout << "Estimated total revenue: " << (int)round(dailyRevenue) << " BDT\n";
 
     return 0;
 }
