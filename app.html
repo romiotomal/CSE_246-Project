@@ -96,29 +96,50 @@
         .tool-btn:hover { background: #334155; }
         .tool-btn.active { background: #0284c7; border-color: #38bdf8; }
 
-        /* কাস্টম ম্যাপ টুলটিপ ও লেবেল */
+        /* কাস্টম ম্যাপ টুলটিপ, ব্যাজ ও অ্যানিমেটেড এজ */
         .node-label {
-            background: rgba(15, 23, 42, 0.88) !important;
-            border: 1px solid #334155 !important;
-            color: #e2e8f0 !important;
+            background: rgba(15, 23, 42, 0.9) !important;
+            border: 1px solid #475569 !important;
+            color: #f8fafc !important;
             font-size: 10.5px !important;
             font-weight: 600 !important;
             padding: 2px 6px !important;
             border-radius: 4px !important;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.4) !important;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.5) !important;
         }
         .node-label::before { display: none !important; }
 
         .km-badge {
-            background: rgba(15, 23, 42, 0.92) !important;
-            border: 1px solid #475569 !important;
+            background: rgba(15, 23, 42, 0.95) !important;
+            border: 1px solid #0284c7 !important;
             color: #38bdf8 !important;
             font-size: 9.5px !important;
             font-weight: bold !important;
-            padding: 1px 4px !important;
-            border-radius: 3px !important;
+            padding: 1px 5px !important;
+            border-radius: 4px !important;
         }
         .km-badge::before { display: none !important; }
+
+        .blocked-badge {
+            background: #dc2626 !important;
+            border: 1.5px solid #ffffff !important;
+            color: #ffffff !important;
+            font-size: 10px !important;
+            font-weight: 900 !important;
+            padding: 0px 4px !important;
+            border-radius: 50% !important;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.8) !important;
+        }
+        .blocked-badge::before { display: none !important; }
+
+        /* চলমান রুট অ্যানিমেশন (Flowing Edge Effect) */
+        @keyframes flowDash {
+            to { stroke-dashoffset: -24; }
+        }
+        .flowing-route {
+            stroke-dasharray: 12, 12;
+            animation: flowDash 0.8s linear infinite;
+        }
 
         /* ডান পাশের লাইভ রিপোর্ট ও ট্রিপ প্যানেল */
         #right-panel {
@@ -220,7 +241,7 @@
             <div class="legend-item"><span class="dot" style="background:#f59e0b; box-shadow:0 0 6px #f59e0b;"></span> Farmgate Warehouse</div>
             <div class="legend-item"><span class="dot" style="background:#f43f5e;"></span> Urgent Destination</div>
             <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span> Normal Destination</div>
-            <div class="legend-item"><span style="color:#ef4444; font-weight:bold;">---</span> Blocked Road (Click road to toggle)</div>
+            <div class="legend-item"><span style="color:#ef4444; font-weight:bold;">✕</span> Blocked Road (Click edge to toggle)</div>
         </div>
 
         <div class="map-toolbar">
@@ -272,52 +293,18 @@ const places = [
     "Jatrabari", "DU", "Keraniganj", "Sadarghat"
 ];
 
-// ঢাকার ৪৪টি এলাকার আসল Latitude ও Longitude স্থানাঙ্ক
 const latLngs = [
-    [23.8759, 90.3795], // 0: Uttara
-    [23.8511, 90.4088], // 1: Airport
-    [23.8295, 90.4200], // 2: Khilkhet
-    [23.8205, 90.4203], // 3: Karil Bishwa Road
-    [23.7937, 90.4066], // 4: Banani (Rakoll)
-    [23.8225, 90.3910], // 5: ECB Chattar
-    [23.7925, 90.4160], // 6: Gulshan-2
-    [23.7778, 90.4057], // 7: Mohakhali
-    [23.8260, 90.3654], // 8: Pallabi
-    [23.8210, 90.3780], // 9: Kalshi
-    [23.8069, 90.3687], // 10: Mirpur-10
-    [23.8050, 90.3520], // 11: Mirpur-2
-    [23.7815, 90.3525], // 12: Technical
-    [23.7770, 90.3800], // 13: Agargaon
-    [23.7837, 90.3442], // 14: Gabtoli
-    [23.7740, 90.3620], // 15: Technical-15
-    [23.7662, 90.3589], // 16: Mohammadpur
-    [23.7748, 90.3654], // 17: Shyamoli
-    [23.7602, 90.3725], // 18: Asad Gate
-    [23.7461, 90.3742], // 19: Dhanmondi
-    [23.8151, 90.4255], // 20: Bashundhara
-    [23.7980, 90.4240], // 21: Natun Bazar
-    [23.7805, 90.4260], // 22: Badda
-    [23.7786, 90.4160], // 23: Gulshan-1
-    [23.7389, 90.3835], // 24: Science Lab
-    [23.7612, 90.4208], // 25: Rampura
-    [23.7650, 90.4350], // 26: Aftabnagar
-    [23.7615, 90.4380], // 27: Banashree
-    [23.7465, 90.4128], // 28: Malibagh
-    [23.7450, 90.4080], // 29: Mouchak
-    [23.7561, 90.3872], // 30: Farmgate (Warehouse)
-    [23.7494, 90.4031], // 31: Moghbazar
-    [23.7389, 90.3948], // 32: Shahbagh
-    [23.7598, 90.3915], // 33: Tejgaon
-    [23.7330, 90.3840], // 34: New Market
-    [23.7275, 90.3855], // 35: Azimpur
-    [23.7355, 90.4085], // 36: Kakrail
-    [23.7330, 90.4172], // 37: Motijheel
-    [23.7315, 90.4260], // 38: Kamalapur
-    [23.7260, 90.4220], // 39: Motijheel-2
-    [23.7104, 90.4349], // 40: Jatrabari
-    [23.7340, 90.3928], // 41: DU
-    [23.6950, 90.3880], // 42: Keraniganj
-    [23.7086, 90.4068]  // 43: Sadarghat
+    [23.8759, 90.3795], [23.8511, 90.4088], [23.8295, 90.4200], [23.8205, 90.4203],
+    [23.7937, 90.4066], [23.8225, 90.3910], [23.7925, 90.4160], [23.7778, 90.4057],
+    [23.8260, 90.3654], [23.8210, 90.3780], [23.8069, 90.3687], [23.8050, 90.3520],
+    [23.7815, 90.3525], [23.7770, 90.3800], [23.7837, 90.3442], [23.7740, 90.3620],
+    [23.7662, 90.3589], [23.7748, 90.3654], [23.7602, 90.3725], [23.7461, 90.3742],
+    [23.8151, 90.4255], [23.7980, 90.4240], [23.7805, 90.4260], [23.7786, 90.4160],
+    [23.7389, 90.3835], [23.7612, 90.4208], [23.7650, 90.4350], [23.7615, 90.4380],
+    [23.7465, 90.4128], [23.7450, 90.4080], [23.7561, 90.3872], [23.7494, 90.4031],
+    [23.7389, 90.3948], [23.7598, 90.3915], [23.7330, 90.3840], [23.7275, 90.3855],
+    [23.7355, 90.4085], [23.7330, 90.4172], [23.7315, 90.4260], [23.7260, 90.4220],
+    [23.7104, 90.4349], [23.7340, 90.3928], [23.6950, 90.3880], [23.7086, 90.4068]
 ];
 
 const rawRoads = [
@@ -344,7 +331,7 @@ let generatedTrips = [];
 let activeTripIdx = 0;
 let animSeq = [], animProg = 0, animReq = null;
 
-// ম্যাপ স্টেট (ওয়াটারমার্ক মুক্ত টাইল সার্ভার)
+// ম্যাপ স্টেট
 let map, tileLayer, isDark = true, showAllLabels = false, showKm = false;
 let roadLines = [], nodeMarkers = [], activeRouteLines = [], vanMarker = null;
 
@@ -391,23 +378,62 @@ function renderMapElements() {
     roadLines = [];
     nodeMarkers = [];
 
-    // ১. সব রাস্তা আঁকা
+    // ১. উন্নত এজ (Edges) রেন্ডারিং
     roads.forEach(r => {
+        const defaultColor = r.closed ? '#ef4444' : (isDark ? '#38bdf8' : '#1e293b');
+        const defaultOpacity = r.closed ? 0.9 : (isDark ? 0.42 : 0.55);
+        const defaultWeight = r.closed ? 3.5 : 2.8;
+
+        // নিচে একটি হালকা আউটার গ্লো লাইন (যাতে ম্যাপের ব্যাকগ্রাউন্ডে এজগুলো স্পষ্ট ভেসে ওঠে)
+        const glowLine = L.polyline([latLngs[r.u], latLngs[r.v]], {
+            color: r.closed ? '#7f1d1d' : '#0f172a',
+            weight: 6,
+            opacity: 0.45,
+            interactive: false
+        }).addTo(map);
+        roadLines.push(glowLine);
+
+        // মূল ক্লিকযোগ্য ও হোভারযোগ্য এজ লাইন
         const line = L.polyline([latLngs[r.u], latLngs[r.v]], {
-            color: r.closed ? '#ef4444' : (isDark ? '#64748b' : '#334155'),
-            weight: r.closed ? 3.5 : 2.5,
-            opacity: r.closed ? 0.9 : 0.65,
-            dashArray: r.closed ? '6, 6' : null
+            color: defaultColor,
+            weight: defaultWeight,
+            opacity: defaultOpacity,
+            dashArray: r.closed ? '6, 8' : null,
+            lineCap: 'round'
         }).addTo(map);
 
-        line.bindTooltip(`<b>Road #${r.id}:</b> ${places[r.u]} ↔ ${places[r.v]} (${r.dist} km) — <i>Click to ${r.closed ? 'Unblock' : 'Block'}</i>`, {
+        // হোভার করলে এজটি উজ্জ্বল ও মোটা হবে
+        line.on('mouseover', function() {
+            this.setStyle({
+                color: r.closed ? '#f87171' : '#facc15',
+                weight: 5.5,
+                opacity: 1
+            });
+            this.bringToFront();
+        });
+
+        line.on('mouseout', function() {
+            this.setStyle({
+                color: defaultColor,
+                weight: defaultWeight,
+                opacity: defaultOpacity
+            });
+        });
+
+        line.bindTooltip(`<b>Edge #${r.id}:</b> ${places[r.u]} ↔ ${places[r.v]}<br>Distance: <b>${r.dist} km</b> | Status: <b style="color:${r.closed ? '#f87171' : '#4ade80'}">${r.closed ? 'BLOCKED' : 'OPEN'}</b><br><i>(Click edge to ${r.closed ? 'unblock' : 'block'})</i>`, {
             sticky: true, className: 'node-label'
         });
 
-        if (showKm) {
-            const midLat = (latLngs[r.u][0] + latLngs[r.v][0]) / 2;
-            const midLng = (latLngs[r.u][1] + latLngs[r.v][1]) / 2;
-            const kmMarker = L.circleMarker([midLat, midLng], { radius: 0, opacity: 0 }).addTo(map);
+        const midLat = (latLngs[r.u][0] + latLngs[r.v][0]) / 2;
+        const midLng = (latLngs[r.u][1] + latLngs[r.v][1]) / 2;
+
+        // বন্ধ রাস্তার মাঝখানে লাল ✕ ব্যাজ দেখানো
+        if (r.closed) {
+            const blockMarker = L.circleMarker([midLat, midLng], { radius: 0, opacity: 0, interactive: false }).addTo(map);
+            blockMarker.bindTooltip('✕', { permanent: true, direction: 'center', className: 'blocked-badge' });
+            roadLines.push(blockMarker);
+        } else if (showKm) {
+            const kmMarker = L.circleMarker([midLat, midLng], { radius: 0, opacity: 0, interactive: false }).addTo(map);
             kmMarker.bindTooltip(`${r.dist}km`, { permanent: true, direction: 'center', className: 'km-badge' });
             roadLines.push(kmMarker);
         }
@@ -426,18 +452,18 @@ function renderMapElements() {
         const isWh = (i === WAREHOUSE);
         const pHere = parcelQueue.find(p => p.dest === i);
 
-        let color = isDark ? '#94a3b8' : '#475569', radius = 5;
+        let color = isDark ? '#e2e8f0' : '#334155', radius = 5;
         if (isWh) { color = '#f59e0b'; radius = 9.5; }
         else if (pHere) {
             color = !pHere.reachable ? '#64748b' : (pHere.priority === 'U' ? '#f43f5e' : '#0284c7');
-            radius = 8;
+            radius = 8.5;
         }
 
         const marker = L.circleMarker(latLngs[i], {
             radius: radius,
             fillColor: color,
-            color: '#ffffff',
-            weight: 1.5,
+            color: '#0f172a',
+            weight: 2,
             fillOpacity: 1
         }).addTo(map);
 
@@ -808,15 +834,23 @@ function replayAnimation() {
     if (animSeq.length === 0) return;
 
     animSeq.forEach(seg => {
-        const col = seg.type === 'urgent' ? '#f43f5e' : (seg.type === 'return' ? '#a855f7' : '#0284c7');
-        const line = L.polyline([latLngs[seg.from], latLngs[seg.to]], {
-            color: col, weight: 5, opacity: 0.9
+        const col = seg.type === 'urgent' ? '#f43f5e' : (seg.type === 'return' ? '#a855f7' : '#38bdf8');
+        
+        // সলিড বেস লাইন
+        const baseLine = L.polyline([latLngs[seg.from], latLngs[seg.to]], {
+            color: col, weight: 5, opacity: 0.35
         }).addTo(map);
-        activeRouteLines.push(line);
+        
+        // চলমান ড্যাশড ফ্লোয়িং লাইন
+        const flowLine = L.polyline([latLngs[seg.from], latLngs[seg.to]], {
+            color: col, weight: 5, opacity: 1, className: 'flowing-route'
+        }).addTo(map);
+
+        activeRouteLines.push(baseLine, flowLine);
     });
 
     vanMarker = L.circleMarker(latLngs[animSeq[0].from], {
-        radius: 8, fillColor: '#10b981', color: '#ffffff', weight: 2.5, fillOpacity: 1
+        radius: 8.5, fillColor: '#10b981', color: '#ffffff', weight: 2.5, fillOpacity: 1
     }).addTo(map);
 
     animProg = 0;
