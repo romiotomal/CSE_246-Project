@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dhaka Express — Interactive Parcel Dispatch App</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background: #0b1120; color: #f1f5f9; display: flex; height: 100vh; overflow: hidden; }
+
+        /* বাম পাশের কন্ট্রোল ও অর্ডারিং প্যানেল (App UI) */
+        #left-panel {
+            width: 360px; background: #111827; border-right: 1px solid #1f2937;
+            display: flex; flex-direction: column; height: 100vh; overflow-y: auto; padding: 18px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .brand-icon {
+            width: 36px; height: 36px; background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: bold; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+        }
+        .brand h1 { font-size: 17px; color: #f8fafc; }
+        .brand p { font-size: 11.5px; color: #94a3b8; }
+
+        .card {
+            background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+            padding: 14px; margin-bottom: 14px;
+        }
+        .card-title {
+            font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase;
+            letter-spacing: 0.6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+        }
+
+        label { display: block; font-size: 11.5px; color: #cbd5e1; margin-bottom: 4px; font-weight: 500; }
+        select, input {
+            width: 100%; background: #0f172a; border: 1px solid #334155; color: #f8fafc;
+            padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-bottom: 10px; outline: none;
+        }
+        select:focus, input:focus { border-color: #38bdf8; }
+
+        .row { display: flex; gap: 8px; }
+        .row > div { flex: 1; }
+
+        .btn {
+            width: 100%; border: none; padding: 9px 12px; border-radius: 8px; font-size: 13px;
+            font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-primary { background: #0284c7; color: white; }
+        .btn-primary:hover { background: #0369a1; }
+        .btn-danger { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+        .btn-dispatch {
+            background: linear-gradient(135deg, #10b981, #059669); color: white;
+            padding: 12px; font-size: 14px; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+        }
+        .btn-dispatch:hover { filter: brightness(1.1); }
+        .btn-sm { padding: 4px 8px; font-size: 11px; width: auto; }
+
+        /* পার্সেল ও বন্ধ রাস্তার চিপ/লিস্ট */
+        .item-list { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+        .list-item {
+            background: #0f172a; padding: 7px 10px; border-radius: 7px; font-size: 12px;
+            display: flex; justify-content: space-between; align-items: center; border: 1px solid #334155;
+        }
+        .tag-u { background: rgba(244, 63, 94, 0.2); color: #fb7185; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+        .tag-n { background: rgba(56, 189, 248, 0.2); color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+        .del-btn { color: #94a3b8; cursor: pointer; font-weight: bold; padding: 0 4px; }
+        .del-btn:hover { color: #ef4444; }
+
+        /* মাঝখানের ম্যাপ */
+        #map-area { flex: 1; position: relative; background: radial-gradient(circle at center, #1e293b 0%, #0b1120 100%); }
+        canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+        .map-hint {
+            position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; padding: 8px 16px;
+            border-radius: 20px; font-size: 12px; color: #cbd5e1; pointer-events: none;
+        }
+        .legend {
+            position: absolute; top: 16px; left: 16px; background: rgba(15, 23, 42, 0.88);
+            border: 1px solid #334155; padding: 10px 14px; border-radius: 10px; font-size: 12px;
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+        /* ডান পাশের লাইভ রিপোর্ট ও ট্রিপ প্যানেল */
+        #right-panel {
+            width: 350px; background: #111827; border-left: 1px solid #1f2937;
+            display: flex; flex-direction: column; height: 100vh; overflow-y: auto; padding: 18px;
+        }
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+        .stat-box { background: #1e293b; padding: 10px; border-radius: 9px; border: 1px solid #334155; }
+        .stat-lbl { font-size: 10.5px; color: #94a3b8; text-transform: uppercase; }
+        .stat-num { font-size: 17px; font-weight: bold; color: #f8fafc; margin-top: 2px; }
+
+        .trip-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .tab-btn {
+            background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 6px 10px;
+            border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600;
+        }
+        .tab-btn.active { background: #0284c7; color: white; border-color: #0284c7; }
+
+        .route-card {
+            background: #1e293b; border-left: 4px solid #38bdf8; padding: 10px; border-radius: 7px;
+            margin-bottom: 8px; font-size: 12px;
+        }
+        .route-card.urgent { border-left-color: #f43f5e; }
+        .route-card.return { border-left-color: #a855f7; }
+        .route-sub { color: #94a3b8; font-size: 11px; margin-top: 4px; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+    <!-- বাম প্যানেল: অর্ডার ও রোড কন্ট্রোল -->
+    <div id="left-panel">
+        <div class="brand">
+            <div class="brand-icon">🚚</div>
+            <div>
+                <h1>Dhaka Courier Dispatch</h1>
+                <p>Warehouse: Farmgate (Cap: 15 kg)</p>
+            </div>
+        </div>
+
+        <!-- ১. রাস্তা বন্ধ করার সেকশন -->
+        <div class="card">
+            <div class="card-title">
+                <span>1. Road Blockages</span>
+                <span id="closed-count" style="color:#f87171;">0 Closed</span>
+            </div>
+            <div class="row">
+                <div style="flex: 2;">
+                    <select id="road-select"></select>
+                </div>
+                <div style="flex: 1;">
+                    <button class="btn btn-danger" onclick="toggleRoadFromSelect()">Block</button>
+                </div>
+            </div>
+            <div class="item-list" id="closed-roads-list"></div>
+        </div>
+
+        <!-- ২. পার্সেল অর্ডার করার সেকশন -->
+        <div class="card">
+            <div class="card-title">
+                <span>2. Book New Parcel</span>
+                <button class="btn btn-primary btn-sm" onclick="addSampleParcels()">+ Demo Orders</button>
+            </div>
+            <label>Destination Area (0-43)</label>
+            <select id="dest-select"></select>
+
+            <div class="row">
+                <div>
+                    <label>Weight (1-8 kg)</label>
+                    <input type="number" id="weight-input" min="1" max="8" value="3">
+                </div>
+                <div>
+                    <label>Priority</label>
+                    <select id="priority-select">
+                        <option value="U">Urgent (U)</option>
+                        <option value="N" selected>Normal (N)</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="addParcel()">+ Add Parcel to Queue</button>
+        </div>
+
+        <!-- ৩. বুকিং করা পার্সেল লিস্ট -->
+        <div class="card" style="flex: 1; display: flex; flex-direction: column;">
+            <div class="card-title">
+                <span>Parcel Queue (<span id="parcel-count">0</span>)</span>
+                <span style="color:#94a3b8; cursor:pointer; font-size:11px;" onclick="clearParcels()">Clear All</span>
+            </div>
+            <div class="item-list" id="parcel-list" style="max-height: none; flex: 1;"></div>
+        </div>
+
+        <button class="btn btn-dispatch" onclick="runDispatchEngine()">🚀 Dispatch & Visualize Routes</button>
+    </div>
+
+    <!-- মাঝখানের ম্যাপ ক্যানভাস -->
+    <div id="map-area">
+        <canvas id="dhakaCanvas"></canvas>
+        <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> Farmgate Warehouse</div>
+            <div class="legend-item"><span class="dot" style="background:#f43f5e;"></span> Urgent Destination</div>
+            <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span> Normal Destination</div>
+            <div class="legend-item"><span style="color:#ef4444; font-weight:bold;">✕</span> Blocked Road (Click road to toggle)</div>
+        </div>
+        <div class="map-hint">💡 Tip: ম্যাপের যেকোনো রাস্তার মাঝখানে ক্লিক করেও রাস্তা বন্ধ বা চালু করতে পারবেন!</div>
+    </div>
+
+    <!-- ডান প্যানেল: ট্রিপ ও ডেইলি রিপোর্ট -->
+    <div id="right-panel">
+        <div class="card-title" style="margin-bottom: 12px;">Live Dispatch Report</div>
+        <div class="stats-grid">
+            <div class="stat-box"><div class="stat-lbl">Delivered</div><div class="stat-num" id="rep-del">0 / 0</div></div>
+            <div class="stat-box"><div class="stat-lbl">Total Trips</div><div class="stat-num" style="color:#fbbf24;" id="rep-trips">0</div></div>
+            <div class="stat-box"><div class="stat-lbl">Total Distance</div><div class="stat-num" id="rep-dist">0.0 km</div></div>
+            <div class="stat-box"><div class="stat-lbl">Est. Revenue</div><div class="stat-num" style="color:#4ade80;" id="rep-rev">0 BDT</div></div>
+        </div>
+
+        <div class="card-title">Generated Trips</div>
+        <div class="trip-tabs" id="trip-tabs"></div>
+        <button class="btn btn-primary" style="margin-bottom: 12px; background:#334155;" onclick="replayAnimation()">▶ Replay Van Animation</button>
+
+        <div id="route-details" style="flex: 1; overflow-y: auto;">
+            <div style="color:#64748b; font-size:12.5px; text-align:center; margin-top:40px;">
+                বাম পাশ থেকে পার্সেল যোগ করে <strong>"Dispatch & Visualize Routes"</strong> বাটনে ক্লিক করুন।
+            </div>
+        </div>
+    </div>
+
+<script>
+const V = 44;
+const CAPACITY = 15;
+const INF = 1000000.0;
+const WAREHOUSE = 30; // Farmgate
+
+const places = [
+    "Uttara", "Airport", "Khilkhet", "Karil Bishwa Road",
+    "Banani (Rakoll)", "ECB Chattar", "Gulshan-2", "Mohakhali",
+    "Pallabi", "Kalshi", "Mirpur-10", "Mirpur-2",
+    "Technical", "Agargaon", "Gabtoli", "Technical-15",
+    "Mohammadpur", "Shyamoli", "Asad Gate", "Dhanmondi",
+    "Bashundhara", "Natun Bazar", "Badda", "Gulshan-1",
+    "Science Lab", "Rampura", "Aftabnagar", "Banashree",
+    "Malibagh", "Mouchak", "Farmgate", "Moghbazar",
+    "Shahbagh", "Tejgaon", "New Market", "Azimpur",
+    "Kakrail", "Motijheel", "Kamalapur", "Motijheel-2",
+    "Jatrabari", "DU", "Keraniganj", "Sadarghat"
+];
+
+const coords = [
+    {x: 0.42, y: 0.06}, {x: 0.46, y: 0.13}, {x: 0.50, y: 0.20}, {x: 0.53, y: 0.27},
+    {x: 0.47, y: 0.36}, {x: 0.36, y: 0.26}, {x: 0.54, y: 0.35}, {x: 0.45, y: 0.43},
+    {x: 0.24, y: 0.18}, {x: 0.31, y: 0.23}, {x: 0.25, y: 0.29}, {x: 0.17, y: 0.31},
+    {x: 0.15, y: 0.40}, {x: 0.31, y: 0.41}, {x: 0.07, y: 0.42}, {x: 0.18, y: 0.46},
+    {x: 0.20, y: 0.54}, {x: 0.26, y: 0.50}, {x: 0.31, y: 0.55}, {x: 0.31, y: 0.64},
+    {x: 0.64, y: 0.27}, {x: 0.63, y: 0.35}, {x: 0.62, y: 0.43}, {x: 0.54, y: 0.43},
+    {x: 0.38, y: 0.66}, {x: 0.62, y: 0.52}, {x: 0.72, y: 0.52}, {x: 0.72, y: 0.60},
+    {x: 0.60, y: 0.62}, {x: 0.55, y: 0.59}, {x: 0.39, y: 0.52}, {x: 0.49, y: 0.56},
+    {x: 0.46, y: 0.68}, {x: 0.44, y: 0.50}, {x: 0.36, y: 0.73}, {x: 0.38, y: 0.81},
+    {x: 0.54, y: 0.67}, {x: 0.62, y: 0.75}, {x: 0.68, y: 0.71}, {x: 0.71, y: 0.80},
+    {x: 0.74, y: 0.88}, {x: 0.45, y: 0.76}, {x: 0.42, y: 0.94}, {x: 0.54, y: 0.89}
+];
+
+const rawRoads = [
+    [0,1,3.3],[0,8,10.5],[1,2,2.6],[2,3,1.5],[3,5,4.5],[3,20,1.1],[4,5,3.9],[4,31,1.5],
+    [5,9,1.8],[5,30,3.9],[6,23,1.6],[6,21,1.5],[7,13,3.5],[7,31,2.0],[7,24,2.2],[3,4,4.4],
+    [8,9,2.2],[8,10,2.3],[9,10,3.2],[10,11,2.5],[10,13,3.8],[11,12,1.8],[12,14,1.8],[12,15,1.7],
+    [13,16,2.6],[13,30,3.0],[14,16,5.0],[15,16,2.8],[15,24,4.5],[16,17,2.8],[16,18,2.5],[16,34,4.0],
+    [17,18,1.8],[17,19,1.8],[18,30,1.5],[18,19,1.8],[19,30,2.5],[19,24,1.2],[20,21,1.9],[21,22,2.1],
+    [21,23,1.5],[22,25,1.2],[22,23,1.2],[23,24,1.6],[23,31,2.0],[24,30,1.5],[24,34,1.2],[24,32,1.2],
+    [25,26,1.2],[25,27,2.5],[25,29,2.3],[26,27,1.2],[27,28,2.2],[28,29,0.9],[28,36,1.2],[28,38,2.2],
+    [29,31,1.0],[29,36,0.9],[30,31,2.2],[30,32,2.4],[30,33,1.5],[30,36,2.4],[31,32,2.2],[31,37,1.0],
+    [32,36,0.8],[32,37,2.2],[32,41,1.8],[32,40,2.2],[33,31,1.8],[34,35,1.3],[35,43,3.5],[36,37,1.2],
+    [36,40,1.2],[37,38,2.2],[37,40,1.0],[37,43,2.5],[38,40,1.0],[39,40,3.5],[39,43,4.2],[40,41,2.2],
+    [40,42,3.5],[41,43,2.5],[42,43,4.5],[7,30,2.9],[8,11,2.5]
+];
+
+let roads = rawRoads.map((r, idx) => ({ id: idx, u: r[0], v: r[1], dist: r[2], closed: false }));
+let parcelQueue = [];
+let idCounter = 1001;
+
+// অ্যালগরিদম ভেরিয়েবল
+let shortest = [], nextVertex = [], adj = [];
+let generatedTrips = [];
+let activeTripIdx = 0;
+let animSeq = [], animProg = 0, animReq = null;
+
+// UI ড্রপডাউন পপুলেট করা
+function initUI() {
+    const roadSel = document.getElementById('road-select');
+    roads.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.id;
+        opt.text = `#${r.id}: ${places[r.u]} ↔ ${places[r.v]} (${r.dist}km)`;
+        roadSel.appendChild(opt);
+    });
+
+    const destSel = document.getElementById('dest-select');
+    places.forEach((p, idx) => {
+        if (idx === WAREHOUSE) return;
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.text = `${idx}: ${p}`;
+        destSel.appendChild(opt);
+    });
+}
+
+function toggleRoadFromSelect() {
+    const id = parseInt(document.getElementById('road-select').value);
+    roads[id].closed = !roads[id].closed;
+    renderClosedRoads();
+    drawMap();
+}
+
+function renderClosedRoads() {
+    const list = document.getElementById('closed-roads-list');
+    const closed = roads.filter(r => r.closed);
+    document.getElementById('closed-count').innerText = `${closed.length} Closed`;
+    list.innerHTML = closed.map(r => `
+        <div class="list-item" style="border-color:#7f1d1d;">
+            <span>✕ #${r.id}: ${places[r.u]} ↔ ${places[r.v]}</span>
+            <span class="del-btn" onclick="unblockRoad(${r.id})">Restore</span>
+        </div>
+    `).join('');
+}
+
+function unblockRoad(id) {
+    roads[id].closed = false;
+    renderClosedRoads();
+    drawMap();
+}
+
+function addParcel() {
+    const dest = parseInt(document.getElementById('dest-select').value);
+    const weight = parseInt(document.getElementById('weight-input').value);
+    const priority = document.getElementById('priority-select').value;
+
+    if (isNaN(weight) || weight < 1 || weight > 8) {
+        alert("Weight must be between 1 and 8 kg!");
+        return;
+    }
+
+    const id = `DHK-${priority}${idCounter++}`;
+    parcelQueue.push({ id, dest, weight, priority, delivered: false, reachable: true });
+    renderParcelQueue();
+    drawMap();
+}
+
+function addSampleParcels() {
+    const samples = [
+        { dest: 11, weight: 4, priority: 'U' }, // Mirpur-2
+        { dest: 20, weight: 6, priority: 'U' }, // Bashundhara
+        { dest: 37, weight: 5, priority: 'N' }, // Motijheel
+        { dest: 19, weight: 3, priority: 'N' }, // Dhanmondi
+        { dest: 0,  weight: 7, priority: 'N' }  // Uttara
+    ];
+    samples.forEach(s => {
+        parcelQueue.push({ id: `DHK-${s.priority}${idCounter++}`, ...s, delivered: false, reachable: true });
+    });
+    renderParcelQueue();
+    drawMap();
+}
+
+function removeParcel(idx) {
+    parcelQueue.splice(idx, 1);
+    renderParcelQueue();
+    drawMap();
+}
+
+function clearParcels() {
+    parcelQueue = [];
+    idCounter = 1001;
+    generatedTrips = [];
+    animSeq = [];
+    renderParcelQueue();
+    document.getElementById('trip-tabs').innerHTML = '';
+    document.getElementById('route-details').innerHTML = '';
+    drawMap();
+}
+
+function renderParcelQueue() {
+    document.getElementById('parcel-count').innerText = parcelQueue.length;
+    const list = document.getElementById('parcel-list');
+    list.innerHTML = parcelQueue.map((p, idx) => `
+        <div class="list-item">
+            <div>
+                <strong>${p.id}</strong> → ${places[p.dest]} (${p.weight}kg)
+                <span class="${p.priority === 'U' ? 'tag-u' : 'tag-n'}">${p.priority}</span>
+            </div>
+            <span class="del-btn" onclick="removeParcel(${idx})">✕</span>
+        </div>
+    `).join('');
+}
+
+// ==========================================
+// C++ অ্যালগরিদম ইঞ্জিন (Floyd-Warshall, BFS, Merge Sort, Knapsack)
+// ==========================================
+function prepareGraph() {
+    shortest = Array.from({ length: V }, () => Array(V).fill(INF));
+    nextVertex = Array.from({ length: V }, () => Array(V).fill(-1));
+    adj = Array.from({ length: V }, () => Array(V).fill(false));
+
+    for (let i = 0; i < V; i++) {
+        shortest[i][i] = 0;
+        nextVertex[i][i] = i;
+    }
+
+    roads.forEach(r => {
+        if (r.closed) return;
+        adj[r.u][r.v] = adj[r.v][r.u] = true;
+        if (r.dist < shortest[r.u][r.v]) {
+            shortest[r.u][r.v] = shortest[r.v][r.u] = r.dist;
+            nextVertex[r.u][r.v] = r.v;
+            nextVertex[r.v][r.u] = r.u;
+        }
+    });
+
+    for (let k = 0; k < V; k++) {
+        for (let i = 0; i < V; i++) {
+            for (let j = 0; j < V; j++) {
+                if (shortest[i][k] < INF && shortest[k][j] < INF && shortest[i][k] + shortest[k][j] < shortest[i][j]) {
+                    shortest[i][j] = shortest[i][k] + shortest[k][j];
+                    nextVertex[i][j] = nextVertex[i][k];
+                }
+            }
+        }
+    }
+}
+
+function bfsReachable(start, target) {
+    let visited = Array(V).fill(false);
+    let q = [start];
+    visited[start] = true;
+    while (q.length > 0) {
+        let u = q.shift();
+        if (u === target) return true;
+        for (let v = 0; v < V; v++) {
+            if (adj[u][v] && !visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    return false;
+}
+
+function getPath(from, to) {
+    if (nextVertex[from][to] === -1) return [];
+    let path = [from], cur = from, steps = 0;
+    while (cur !== to && steps < V) {
+        cur = nextVertex[cur][to];
+        path.push(cur);
+        steps++;
+    }
+    return path;
+}
+
+function solveKnapsack(pending) {
+    let n = pending.length;
+    let dp = Array.from({ length: n + 1 }, () => Array(CAPACITY + 1).fill(0));
+
+    for (let i = 1; i <= n; i++) {
+        let w = pending[i - 1].weight;
+        let val = Math.round(pending[i - 1].revenue) + (pending[i - 1].priority === 'U' ? 10000 : 0);
+        for (let c = 0; c <= CAPACITY; c++) {
+            dp[i][c] = dp[i - 1][c];
+            if (w <= c && dp[i - 1][c - w] + val > dp[i][c]) {
+                dp[i][c] = dp[i - 1][c - w] + val;
+            }
+        }
+    }
+
+    let selected = Array(n).fill(false);
+    let c = CAPACITY;
+    for (let i = n; i >= 1; i--) {
+        if (dp[i][c] !== dp[i - 1][c]) {
+            selected[i - 1] = true;
+            c -= pending[i - 1].weight;
+        }
+    }
+    return selected;
+}
+
+function runDispatchEngine() {
+    if (parcelQueue.length === 0) {
+        alert("Please add at least one parcel first!");
+        return;
+    }
+
+    prepareGraph();
+
+    // প্রতিটি পার্সেলের দূরত্ব, আয় ও BFS রিচেবিলিটি হিসাব
+    parcelQueue.forEach(p => {
+        p.delivered = false;
+        p.reachable = bfsReachable(WAREHOUSE, p.dest);
+        p.fromWarehouse = shortest[WAREHOUSE][p.dest];
+        p.revenue = 100 + p.fromWarehouse * 20 + (p.priority === 'U' ? 150 : 0);
+    });
+
+    generatedTrips = [];
+    let deliveredCount = 0, dailyDist = 0, dailyRev = 0, tripNo = 0;
+
+    while (true) {
+        let pending = parcelQueue.filter(p => !p.delivered && p.reachable);
+        if (pending.length === 0) break;
+
+        // Priority + Distance অনুযায়ী সর্টিং
+        pending.sort((a, b) => {
+            if (a.priority !== b.priority) return a.priority === 'U' ? -1 : 1;
+            if (a.fromWarehouse !== b.fromWarehouse) return a.fromWarehouse - b.fromWarehouse;
+            return a.id.localeCompare(b.id);
+        });
+
+        let selected = solveKnapsack(pending);
+        let loaded = pending.filter((_, idx) => selected[idx]);
+        if (loaded.length === 0) break;
+
+        let loadWeight = loaded.reduce((sum, p) => sum + p.weight, 0);
+        tripNo++;
+        let tripLog = { tripNo, loadWeight, stops: [], returnPath: [], returnDist: 0, totalDist: 0 };
+
+        let current = WAREHOUSE;
+        let tripDist = 0;
+
+        ['U', 'N'].forEach(pType => {
+            let group = loaded.filter(p => p.priority === pType);
+            let handled = Array(group.length).fill(false);
+
+            for (let c = 0; c < group.length; c++) {
+                let best = -1;
+                for (let i = 0; i < group.length; i++) {
+                    if (handled[i]) continue;
+                    if (best === -1 || shortest[current][group[i].dest] < shortest[current][group[best].dest]) {
+                        best = i;
+                    }
+                }
+                if (best === -1) break;
+
+                let p = group[best];
+                handled[best] = true;
+                let d = shortest[current][p.dest];
+
+                tripLog.stops.push({
+                    parcelId: p.id, priority: p.priority, from: current, to: p.dest,
+                    dist: d, path: getPath(current, p.dest)
+                });
+
+                tripDist += d;
+                current = p.dest;
+                dailyRev += p.revenue;
+                deliveredCount++;
+                p.delivered = true;
+            }
+        });
+
+        tripLog.returnPath = getPath(current, WAREHOUSE);
+        tripLog.returnDist = shortest[current][WAREHOUSE];
+        tripDist += tripLog.returnDist;
+        tripLog.totalDist = tripDist;
+        dailyDist += tripDist;
+
+        generatedTrips.push(tripLog);
+    }
+
+    // ড্যাশবোর্ড আপডেট
+    document.getElementById('rep-del').innerText = `${deliveredCount} / ${parcelQueue.length}`;
+    document.getElementById('rep-trips').innerText = tripNo;
+    document.getElementById('rep-dist').innerText = `${dailyDist.toFixed(1)} km`;
+    document.getElementById('rep-rev').innerText = `${Math.round(dailyRev)} BDT`;
+
+    renderTripTabs();
+}
+
+function renderTripTabs() {
+    const tabs = document.getElementById('trip-tabs');
+    tabs.innerHTML = '';
+    if (generatedTrips.length === 0) {
+        document.getElementById('route-details').innerHTML = `<div style="color:#f87171; font-size:13px;">⚠️ কোনো গন্তব্যেই যাওয়া সম্ভব নয় (সব রাস্তা বন্ধ)!</div>`;
+        drawMap();
+        return;
+    }
+
+    generatedTrips.forEach((t, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'tab-btn' + (idx === 0 ? ' active' : '');
+        btn.innerText = `Trip #${t.tripNo} (${t.loadWeight}kg)`;
+        btn.onclick = () => selectTrip(idx);
+        tabs.appendChild(btn);
+    });
+
+    selectTrip(0);
+}
+
+function selectTrip(idx) {
+    activeTripIdx = idx;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+
+    const trip = generatedTrips[idx];
+    const details = document.getElementById('route-details');
+    details.innerHTML = '';
+    animSeq = [];
+
+    trip.stops.forEach(s => {
+        const isU = s.priority === 'U';
+        details.innerHTML += `
+            <div class="route-card ${isU ? 'urgent' : ''}">
+                <div><strong>${s.parcelId}</strong> → ${places[s.to]} <span class="${isU ? 'tag-u' : 'tag-n'}">${isU ? 'URGENT' : 'NORMAL'}</span></div>
+                <div class="route-sub">${s.path.map(n => places[n]).join(' → ')} <strong>(${s.dist.toFixed(1)} km)</strong></div>
+            </div>
+        `;
+        for (let i = 0; i < s.path.length - 1; i++) {
+            animSeq.push({ from: s.path[i], to: s.path[i + 1], type: isU ? 'urgent' : 'normal' });
+        }
+    });
+
+    details.innerHTML += `
+        <div class="route-card return">
+            <div><strong>Return to Warehouse</strong> (Farmgate)</div>
+            <div class="route-sub">${trip.returnPath.map(n => places[n]).join(' → ')} <strong>(${trip.returnDist.toFixed(1)} km)</strong></div>
+        </div>
+    `;
+    for (let i = 0; i < trip.returnPath.length - 1; i++) {
+        animSeq.push({ from: trip.returnPath[i], to: trip.returnPath[i + 1], type: 'return' });
+    }
+
+    replayAnimation();
+}
+
+function replayAnimation() {
+    if (animReq) cancelAnimationFrame(animReq);
+    animProg = 0;
+    function loop() {
+        animProg += 0.04;
+        drawMap();
+        if (animProg < animSeq.length) animReq = requestAnimationFrame(loop);
+    }
+    animReq = requestAnimationFrame(loop);
+}
+
+// ==========================================
+// ম্যাপ ড্রয়িং ও ইন্টারঅ্যাক্টিভ ক্লিক
+// ==========================================
+const canvas = document.getElementById('dhakaCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+    canvas.width = canvas.parentElement.clientWidth;
+    canvas.height = canvas.parentElement.clientHeight;
+    drawMap();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function getPos(idx) {
+    const padX = 65, padY = 50;
+    return {
+        x: padX + coords[idx].x * (canvas.width - padX * 2),
+        y: padY + coords[idx].y * (canvas.height - padY * 2)
+    };
+}
+
+// ম্যাপের রাস্তায় ক্লিক করলে ব্লক/আনব্লক হবে
+canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    for (let r of roads) {
+        const p1 = getPos(r.u), p2 = getPos(r.v);
+        const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
+        if (Math.hypot(mx - midX, my - midY) < 14) {
+            r.closed = !r.closed;
+            renderClosedRoads();
+            drawMap();
+            break;
+        }
+    }
+});
+
+function drawMap() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // ১. রাস্তা আঁকা
+    roads.forEach(r => {
+        const p1 = getPos(r.u), p2 = getPos(r.v);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+
+        if (r.closed) {
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+            ctx.setLineDash([5, 5]);
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.fillText('✕', (p1.x + p2.x) / 2 - 5, (p1.y + p2.y) / 2 + 5);
+        } else {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+    });
+
+    // ২. অ্যাক্টিভ রুট অ্যানিমেশন
+    const done = Math.floor(animProg);
+    for (let i = 0; i < animSeq.length; i++) {
+        const seg = animSeq[i];
+        const p1 = getPos(seg.from), p2 = getPos(seg.to);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        if (i < done) ctx.lineTo(p2.x, p2.y);
+        else if (i === done) {
+            const t = animProg - done;
+            ctx.lineTo(p1.x + (p2.x - p1.x) * t, p1.y + (p2.y - p1.y) * t);
+        } else continue;
+
+        ctx.strokeStyle = seg.type === 'urgent' ? '#f43f5e' : (seg.type === 'return' ? '#a855f7' : '#38bdf8');
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+    }
+
+    // ৩. লোকেশন নোড
+    for (let i = 0; i < V; i++) {
+        const pos = getPos(i);
+        const isWh = (i === WAREHOUSE);
+        const pHere = parcelQueue.find(p => p.dest === i);
+
+        let col = '#475569', rad = 4.5;
+        if (isWh) { col = '#f59e0b'; rad = 8.5; }
+        else if (pHere) {
+            col = !pHere.reachable ? '#64748b' : (pHere.priority === 'U' ? '#f43f5e' : '#38bdf8');
+            rad = 7;
+        }
+
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, rad, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = '#0b1120';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = (isWh || pHere) ? '#f8fafc' : '#94a3b8';
+        ctx.font = (isWh || pHere) ? 'bold 11px sans-serif' : '10px sans-serif';
+        ctx.fillText(places[i], pos.x + 8, pos.y + 3);
+    }
+
+    // ৪. ডেলিভারি ভ্যান
+    if (animSeq.length > 0) {
+        const idx = Math.min(Math.floor(animProg), animSeq.length - 1);
+        const t = Math.min(animProg - idx, 1);
+        const seg = animSeq[idx];
+        const p1 = getPos(seg.from), p2 = getPos(seg.to);
+        ctx.beginPath();
+        ctx.arc(p1.x + (p2.x - p1.x) * t, p1.y + (p2.y - p1.y) * t, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#4ade80';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+}
+
+initUI();
+resizeCanvas();
+</script>
+</body>
+</html>
