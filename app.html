@@ -43,6 +43,36 @@
         }
         select:focus, input:focus { border-color: #38bdf8; }
 
+        /* Searchable Destination Dropdown */
+        .search-combo { position: relative; margin-bottom: 7px; }
+        .search-combo input { margin-bottom: 0; padding-right: 26px; }
+        .search-icon {
+            position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+            font-size: 11px; color: #64748b; pointer-events: none;
+        }
+        .combo-dropdown {
+            display: none; position: absolute; top: calc(100% + 3px); left: 0; right: 0;
+            background: #0f172a; border: 1px solid #38bdf8; border-radius: 8px;
+            max-height: 165px; overflow-y: auto; z-index: 2500;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+        }
+        .combo-dropdown.open { display: block; }
+        .combo-item {
+            padding: 6px 10px; font-size: 12px; color: #e2e8f0; cursor: pointer;
+            border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between;
+        }
+        .combo-item:last-child { border-bottom: none; }
+        .combo-item:hover, .combo-item.highlighted { background: #0284c7; color: #ffffff; }
+        .combo-empty { padding: 8px 10px; font-size: 11.5px; color: #94a3b8; text-align: center; }
+
+        /* Inline Form Error Banner */
+        .form-error {
+            display: none; background: rgba(239, 68, 68, 0.16); border: 1px solid #ef4444;
+            color: #fca5a5; font-size: 11px; font-weight: 600; padding: 6px 8px;
+            border-radius: 7px; margin-bottom: 7px; line-height: 1.35;
+        }
+        .form-error.show { display: block; }
+
         .row { display: flex; gap: 8px; }
         .row > div { flex: 1; }
 
@@ -171,8 +201,13 @@
         }
         .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
         .stat-box { background: #1e293b; padding: 9px; border-radius: 9px; border: 1px solid #334155; }
-        .stat-lbl { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+        .stat-lbl { font-size: 10px; color: #94a3b8; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
         .stat-num { font-size: 16px; font-weight: bold; color: #f8fafc; margin-top: 2px; }
+        .info-tip {
+            cursor: help; color: #38bdf8; font-weight: bold; font-size: 11px;
+            background: rgba(56, 189, 248, 0.15); border-radius: 50%; width: 15px; height: 15px;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
 
         .trip-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
         .tab-btn {
@@ -239,13 +274,19 @@
                 <span>2. Book New Parcel</span>
                 <button class="btn btn-primary btn-sm" onclick="addSampleParcels()">+ Demo Orders</button>
             </div>
-            <label>Destination Area (0-44)</label>
-            <select id="dest-select"></select>
+            
+            <label>Search Destination Area (0-45)</label>
+            <div class="search-combo" id="dest-combo">
+                <input type="text" id="dest-search" placeholder="Type area name or ID (e.g. Mirpur, 10)..." autocomplete="off">
+                <span class="search-icon">🔍</span>
+                <input type="hidden" id="dest-value" value="">
+                <div class="combo-dropdown" id="dest-dropdown"></div>
+            </div>
 
             <div class="row">
                 <div>
-                    <label>Weight (1-8 kg)</label>
-                    <input type="number" id="weight-input" min="1" max="8" value="3">
+                    <label>Weight (Max 8 kg)</label>
+                    <input type="text" inputmode="numeric" id="weight-input" value="3" placeholder="1 - 8">
                 </div>
                 <div>
                     <label>Priority</label>
@@ -255,6 +296,8 @@
                     </select>
                 </div>
             </div>
+
+            <div class="form-error" id="form-error"></div>
             <button class="btn btn-primary" onclick="addParcel()">+ Add Parcel to Queue</button>
         </div>
 
@@ -296,7 +339,13 @@
             <div class="stat-box"><div class="stat-lbl">Delivered</div><div class="stat-num" id="rep-del">0 / 0</div></div>
             <div class="stat-box"><div class="stat-lbl">Total Trips</div><div class="stat-num" style="color:#fbbf24;" id="rep-trips">0</div></div>
             <div class="stat-box"><div class="stat-lbl">Total Distance</div><div class="stat-num" id="rep-dist">0.0 km</div></div>
-            <div class="stat-box"><div class="stat-lbl">Est. Revenue</div><div class="stat-num" style="color:#4ade80;" id="rep-rev">0 BDT</div></div>
+            <div class="stat-box" title="Formula: 100 BDT Base + (20 BDT × Warehouse Distance in km) + 150 BDT if Urgent">
+                <div class="stat-lbl">
+                    <span>Est. Revenue</span>
+                    <span class="info-tip">i</span>
+                </div>
+                <div class="stat-num" style="color:#4ade80;" id="rep-rev">0 BDT</div>
+            </div>
         </div>
 
         <div class="card-title">Generated Trips</div>
@@ -315,13 +364,13 @@
 
         <div id="route-details" style="flex: 1; overflow-y: auto;">
             <div style="color:#64748b; font-size:12px; text-align:center; margin-top:40px;">
-                Add parcels on the left and click <strong>"Dispatch & Visualize Routes"</strong> to launch the delivery rider.
+                Search a destination on the left and click <strong>"Dispatch & Visualize Routes"</strong> to launch the delivery rider.
             </div>
         </div>
     </div>
 
 <script>
-const V = 45;
+const V = 46;
 const CAPACITY = 15;
 const INF = 1000000.0;
 const WAREHOUSE = 30; // Farmgate
@@ -338,40 +387,84 @@ const places = [
     "Shahbagh", "Tejgaon", "New Market", "Azimpur",
     "Kakrail", "Motijheel", "Kamalapur", "Motijheel-2",
     "Jatrabari", "DU", "Keraniganj", "Sadarghat",
-    "Bijoy Sarani"
+    "Bijoy Sarani", "Jahangir Gate"
 ];
 
 const latLngs = [
-    [23.8759, 90.3795], [23.8511, 90.4088], [23.8295, 90.4200], [23.8205, 90.4203],
-    [23.7937, 90.4066], [23.8225, 90.3910], [23.7925, 90.4160], [23.7778, 90.4057],
-    [23.8260, 90.3654], [23.8210, 90.3780], [23.8069, 90.3687], [23.8050, 90.3520],
-    [23.7815, 90.3525], [23.7770, 90.3800], [23.7837, 90.3442], [23.7740, 90.3620],
-    [23.7662, 90.3589], [23.7748, 90.3654], [23.7602, 90.3725], [23.7461, 90.3742],
-    [23.8151, 90.4255], [23.7980, 90.4240], [23.7805, 90.4260], [23.7786, 90.4160],
-    [23.7389, 90.3835], [23.7612, 90.4208], [23.7650, 90.4350], [23.7615, 90.4380],
-    [23.7465, 90.4128], [23.7450, 90.4080], [23.7561, 90.3872], [23.7494, 90.4031],
-    [23.7389, 90.3948], [23.7598, 90.3915], [23.7330, 90.3840], [23.7275, 90.3855],
-    [23.7355, 90.4085], [23.7330, 90.4172], [23.7315, 90.4260], [23.7260, 90.4220],
-    [23.7104, 90.4349], [23.7340, 90.3928], [23.6950, 90.3880], [23.7086, 90.4068],
-    [23.7652, 90.3888]  // 44: Bijoy Sarani
+    [23.8759, 90.3795], // 0: Uttara
+    [23.8511, 90.4088], // 1: Airport
+    [23.8295, 90.4200], // 2: Khilkhet
+    [23.8205, 90.4203], // 3: Karil Bishwa Road
+    [23.7937, 90.4066], // 4: Banani (Rakoll)
+    [23.8225, 90.3910], // 5: ECB Chattar
+    [23.7925, 90.4160], // 6: Gulshan-2
+    [23.7778, 90.4057], // 7: Mohakhali
+    [23.8260, 90.3654], // 8: Pallabi
+    [23.8210, 90.3780], // 9: Kalshi
+    [23.8069, 90.3687], // 10: Mirpur-10
+    [23.8050, 90.3520], // 11: Mirpur-2
+    [23.7812, 90.3535], // 12: Technical
+    [23.7770, 90.3800], // 13: Agargaon
+    [23.7837, 90.3442], // 14: Gabtoli
+    [23.7782, 90.3605], // 15: Technical-15 (Kalyanpur)
+    [23.7655, 90.3595], // 16: Mohammadpur
+    [23.7745, 90.3662], // 17: Shyamoli
+    [23.7602, 90.3725], // 18: Asad Gate
+    [23.7461, 90.3742], // 19: Dhanmondi
+    [23.8151, 90.4255], // 20: Bashundhara
+    [23.7980, 90.4240], // 21: Natun Bazar
+    [23.7805, 90.4260], // 22: Badda
+    [23.7786, 90.4160], // 23: Gulshan-1
+    [23.7389, 90.3835], // 24: Science Lab
+    [23.7625, 90.4212], // 25: Rampura
+    [23.7685, 90.4335], // 26: Aftabnagar
+    [23.7602, 90.4355], // 27: Banashree
+    [23.7465, 90.4128], // 28: Malibagh
+    [23.7450, 90.4080], // 29: Mouchak
+    [23.7561, 90.3872], // 30: Farmgate (Warehouse)
+    [23.7494, 90.4031], // 31: Moghbazar
+    [23.7389, 90.3948], // 32: Shahbagh
+    [23.7598, 90.3915], // 33: Tejgaon
+    [23.7330, 90.3840], // 34: New Market
+    [23.7275, 90.3855], // 35: Azimpur
+    [23.7355, 90.4085], // 36: Kakrail
+    [23.7330, 90.4172], // 37: Motijheel
+    [23.7315, 90.4260], // 38: Kamalapur
+    [23.7260, 90.4220], // 39: Motijheel-2
+    [23.7104, 90.4349], // 40: Jatrabari
+    [23.7340, 90.3928], // 41: DU
+    [23.6950, 90.3880], // 42: Keraniganj
+    [23.7086, 90.4068], // 43: Sadarghat
+    [23.7652, 90.3888], // 44: Bijoy Sarani
+    [23.7730, 90.3955]  // 45: Jahangir Gate
 ];
 
 const rawRoads = [
-    [0,1,3.3],[0,8,10.5],[1,2,2.6],[2,3,1.5],[3,5,4.5],[3,20,1.1],[4,5,3.9],[4,31,1.5],
-    [5,9,1.8],[6,23,1.6],[6,21,1.5],[7,13,3.5],[7,31,2.0],[7,24,2.2],[3,4,4.4],
-    [8,9,2.2],[8,10,2.3],[9,10,3.2],[10,11,2.5],[10,13,3.8],[11,12,1.8],[12,14,1.8],[12,15,1.7],
-    [13,16,2.6],[13,30,3.0],[14,16,5.0],[15,16,2.8],[15,24,4.5],[16,17,2.8],[16,18,2.5],[16,34,4.0],
-    [17,18,1.8],[17,19,1.8],[18,30,1.5],[18,19,1.8],[19,30,2.5],[19,24,1.2],[20,21,1.9],[21,22,2.1],
-    [21,23,1.5],[22,25,1.2],[22,23,1.2],[23,24,1.6],[23,31,2.0],[24,30,2.3],[24,34,1.2],[24,32,1.2],
-    [25,26,1.2],[25,27,2.5],[25,29,2.3],[26,27,1.2],[27,28,2.2],[28,29,0.9],[28,36,1.2],[28,38,2.2],
-    [29,31,1.0],[29,36,0.9],[30,31,2.2],[30,32,2.4],[30,33,1.5],[31,32,2.2],[31,37,1.0],
-    [32,36,0.8],[32,37,2.2],[32,41,1.8],[32,40,2.2],[33,31,1.8],[34,35,1.3],[35,43,3.5],[36,37,1.2],
-    [36,40,1.2],[37,38,2.2],[37,40,1.0],[37,43,2.5],[38,40,1.0],[39,40,3.5],[39,43,4.2],[40,41,2.2],
-    [40,42,3.5],[41,43,2.5],[42,43,4.5],[8,11,2.5],
-    // Bijoy Sarani (44) & Tejgaon arterial connections
-    [30,44,1.1],[44,7,1.9],[44,13,1.6],[44,33,1.0],[7,33,2.3],
-    // Gulshan-Banani-Mohakhali & Technical-Shyamoli corridor
-    [7,23,1.5],[4,6,1.4],[4,7,1.8],[12,17,2.1],[15,17,1.1],[13,17,1.7]
+    // North & Cantonment / Gulshan / Banani
+    [0,1,3.3],[0,8,10.5],[1,2,2.6],[2,3,1.5],[3,5,4.5],[3,20,1.1],[3,4,4.4],
+    [4,5,3.9],[4,6,1.4],[4,7,1.8],[4,31,1.5],[5,9,1.8],[6,23,1.6],[6,21,1.5],
+    [7,13,3.5],[7,23,1.5],[7,31,2.0],[7,33,2.3],
+
+    // Mirpur, Technical, Shyamoli & Mohammadpur Corridor
+    [8,9,2.2],[8,10,2.3],[8,11,2.5],[9,10,3.2],[10,11,2.5],[10,13,3.8],
+    [11,12,1.8],[12,14,1.8],[12,15,0.9],[14,16,4.5],
+    [15,16,1.8],[15,17,1.1],[16,17,1.5],[16,18,1.6],[13,16,2.6],[13,17,1.7],
+    [17,18,1.8],[17,19,1.8],[18,19,1.8],[18,30,1.5],[19,30,2.5],[19,24,1.2],
+
+    // Bashundhara, Badda, Rampura, Aftabnagar & Banashree
+    [20,21,1.9],[21,22,2.1],[22,23,1.2],[22,25,1.4],
+    [25,26,1.4],[25,27,1.8],[25,28,1.8],[25,29,2.3],
+    [28,29,0.9],[28,36,1.2],[28,38,2.2],[29,31,1.0],[29,36,0.9],
+
+    // Central Warehouse (Farmgate 30), Bijoy Sarani (44) & Jahangir Gate (45)
+    [13,30,3.0],[24,30,2.3],[30,31,2.2],[30,32,2.4],[30,33,1.5],
+    [30,44,1.1],[44,13,1.6],[44,33,1.0],[44,45,1.1],[45,7,0.9],
+
+    // South & Old Dhaka
+    [23,31,2.0],[24,34,1.2],[24,32,1.2],[31,32,2.2],[31,37,1.0],[33,31,1.8],
+    [32,36,0.8],[32,37,2.2],[32,41,1.8],[32,40,2.2],[34,35,1.3],[35,43,3.5],
+    [36,37,1.2],[36,40,1.2],[37,38,2.2],[37,40,1.0],[37,43,2.5],[38,40,1.0],
+    [39,40,3.5],[39,43,4.2],[40,41,2.2],[40,42,3.5],[41,43,2.5],[42,43,4.5]
 ];
 
 let roads = rawRoads.map((r, idx) => ({ id: idx, u: r[0], v: r[1], dist: r[2], closed: false }));
@@ -524,7 +617,7 @@ function renderMapElements() {
         roadLines.push(line);
     });
 
-    // 2. Render 45 Vertices
+    // 2. Render 46 Vertices
     for (let i = 0; i < V; i++) {
         const isWh = (i === WAREHOUSE);
         const pHere = parcelQueue.find(p => p.dest === i);
@@ -556,6 +649,90 @@ function renderMapElements() {
     }
 }
 
+// ==========================================
+// Searchable Destination Combobox Setup
+// ==========================================
+function initSearchableDestination() {
+    const searchInput = document.getElementById('dest-search');
+    const hiddenVal = document.getElementById('dest-value');
+    const dropdown = document.getElementById('dest-dropdown');
+
+    function renderOptions(query = '') {
+        const q = query.trim().toLowerCase();
+        const matches = [];
+        places.forEach((p, idx) => {
+            if (idx === WAREHOUSE) return;
+            const fullText = `${idx}: ${p}`;
+            if (q === '' || fullText.toLowerCase().includes(q)) {
+                matches.push({ idx, name: p, fullText });
+            }
+        });
+
+        if (matches.length === 0) {
+            dropdown.innerHTML = `<div class="combo-empty">No area found matching "${query}"</div>`;
+            return;
+        }
+
+        dropdown.innerHTML = matches.map(m => `
+            <div class="combo-item" data-id="${m.idx}" data-label="${m.fullText}">
+                <span>${m.name}</span>
+                <span style="color:#64748b; font-size:10.5px;">#${m.idx}</span>
+            </div>
+        `).join('');
+
+        dropdown.querySelectorAll('.combo-item').forEach(item => {
+            item.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                searchInput.value = item.getAttribute('data-label');
+                hiddenVal.value = item.getAttribute('data-id');
+                dropdown.classList.remove('open');
+                hideFormError();
+            });
+        });
+    }
+
+    searchInput.addEventListener('focus', () => {
+        renderOptions(searchInput.value);
+        dropdown.classList.add('open');
+    });
+
+    searchInput.addEventListener('input', () => {
+        hiddenVal.value = ''; // Clear selection until user picks or matches
+        renderOptions(searchInput.value);
+        dropdown.classList.add('open');
+        hideFormError();
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const firstItem = dropdown.querySelector('.combo-item');
+            if (firstItem) {
+                searchInput.value = firstItem.getAttribute('data-label');
+                hiddenVal.value = firstItem.getAttribute('data-id');
+                dropdown.classList.remove('open');
+                hideFormError();
+            }
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!document.getElementById('dest-combo').contains(e.target)) {
+            dropdown.classList.remove('open');
+        }
+    });
+}
+
+function showFormError(msg) {
+    const errBox = document.getElementById('form-error');
+    errBox.innerText = msg;
+    errBox.classList.add('show');
+}
+
+function hideFormError() {
+    const errBox = document.getElementById('form-error');
+    errBox.classList.remove('show');
+}
+
 function initUI() {
     const roadSel = document.getElementById('road-select');
     roads.forEach(r => {
@@ -565,14 +742,7 @@ function initUI() {
         roadSel.appendChild(opt);
     });
 
-    const destSel = document.getElementById('dest-select');
-    places.forEach((p, idx) => {
-        if (idx === WAREHOUSE) return;
-        const opt = document.createElement('option');
-        opt.value = idx;
-        opt.text = `${idx}: ${p}`;
-        destSel.appendChild(opt);
-    });
+    initSearchableDestination();
 }
 
 function toggleRoadFromSelect() {
@@ -601,22 +771,55 @@ function unblockRoad(id) {
 }
 
 function addParcel() {
-    const dest = parseInt(document.getElementById('dest-select').value);
-    const weight = parseInt(document.getElementById('weight-input').value);
-    const priority = document.getElementById('priority-select').value;
+    hideFormError();
+    const searchInput = document.getElementById('dest-search');
+    const hiddenVal = document.getElementById('dest-value');
 
-    if (isNaN(weight) || weight < 1 || weight > 8) {
-        alert("Weight must be between 1 and 8 kg!");
+    // Allow exact match by ID or Name if user typed without clicking
+    let dest = parseInt(hiddenVal.value);
+    if (isNaN(dest)) {
+        const typed = searchInput.value.trim().toLowerCase();
+        const foundIdx = places.findIndex((p, i) => i !== WAREHOUSE && (`${i}: ${p}`.toLowerCase() === typed || p.toLowerCase() === typed || `${i}` === typed));
+        if (foundIdx !== -1) {
+            dest = foundIdx;
+        }
+    }
+
+    if (isNaN(dest) || dest < 0 || dest >= V || dest === WAREHOUSE) {
+        showFormError("⚠️ Please search and select a valid destination area first.");
+        searchInput.focus();
         return;
     }
 
+    const rawWeight = document.getElementById('weight-input').value.trim();
+    const weight = Number(rawWeight);
+
+    if (rawWeight === '' || isNaN(weight) || weight <= 0 || !Number.isInteger(weight)) {
+        showFormError("⚠️ Invalid Weight! Enter a whole number between 1 and 8 kg.");
+        document.getElementById('weight-input').focus();
+        return;
+    }
+
+    if (weight > 8) {
+        showFormError("⚠️ Capacity Overload! Single parcel weight cannot exceed 8 kg.");
+        document.getElementById('weight-input').focus();
+        return;
+    }
+
+    const priority = document.getElementById('priority-select').value;
     const id = `DHK-${priority}${idCounter++}`;
     parcelQueue.push({ id, dest, weight, priority, delivered: false, reachable: true });
+
+    // Clear search field for quick next entry
+    searchInput.value = '';
+    hiddenVal.value = '';
+
     renderParcelQueue();
     renderMapElements();
 }
 
 function addSampleParcels() {
+    hideFormError();
     const samples = [
         { dest: 11, weight: 4, priority: 'U' },
         { dest: 20, weight: 6, priority: 'U' },
@@ -642,6 +845,7 @@ function clearParcels() {
     idCounter = 1001;
     generatedTrips = [];
     animSeq = [];
+    hideFormError();
     clearActiveRoute();
     renderParcelQueue();
     renderMapElements();
@@ -754,7 +958,7 @@ function solveKnapsack(pending) {
 
 function runDispatchEngine() {
     if (parcelQueue.length === 0) {
-        alert("Please add at least one parcel first!");
+        showFormError("⚠️ Queue is empty! Add at least one parcel first.");
         return;
     }
 
@@ -764,6 +968,7 @@ function runDispatchEngine() {
         p.delivered = false;
         p.reachable = bfsReachable(WAREHOUSE, p.dest);
         p.fromWarehouse = shortest[WAREHOUSE][p.dest];
+        // Revenue Formula: 100 BDT Base + (20 BDT * Warehouse Distance) + 150 BDT Urgent Bonus
         p.revenue = 100 + p.fromWarehouse * 20 + (p.priority === 'U' ? 150 : 0);
     });
 
@@ -813,7 +1018,7 @@ function runDispatchEngine() {
 
                 tripLog.stops.push({
                     parcelId: p.id, priority: p.priority, from: current, to: p.dest,
-                    dist: d, path: getPath(current, p.dest)
+                    dist: d, revenue: Math.round(p.revenue), path: getPath(current, p.dest)
                 });
 
                 tripDist += d;
@@ -884,7 +1089,10 @@ function selectTrip(idx) {
         const isU = s.priority === 'U';
         details.innerHTML += `
             <div class="route-card ${isU ? 'urgent' : ''}">
-                <div><strong>${s.parcelId}</strong> → ${places[s.to]} <span class="${isU ? 'tag-u' : 'tag-n'}">${isU ? 'URGENT' : 'NORMAL'}</span></div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div><strong>${s.parcelId}</strong> → ${places[s.to]} <span class="${isU ? 'tag-u' : 'tag-n'}">${isU ? 'URGENT' : 'NORMAL'}</span></div>
+                    <span style="color:#4ade80; font-weight:700; font-size:11px;">+${s.revenue} BDT</span>
+                </div>
                 <div class="route-sub">${s.path.map(n => places[n]).join(' → ')} <strong>(${s.dist.toFixed(1)} km)</strong></div>
             </div>
         `;
