@@ -1,7 +1,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-const int V = 44;
+const int V = 46;
 const int MAX_ROADS = 120;
 const int MAX_PARCELS = 100;
 const int CAPACITY = 15;
@@ -14,12 +14,12 @@ struct Road {
 };
 
 struct Parcel {
-    string id; // অটোমেটিক Alphanumeric ID-এর জন্য string করা হলো
+    string id;
     int destination, weight;
     char priority;
     double revenue, fromWarehouse;
     bool delivered;
-    bool reachable; 
+    bool reachable;
 };
 
 Road roads[MAX_ROADS];
@@ -40,7 +40,8 @@ const char *place[V] = {
     "Malibagh", "Mouchak", "Farmgate", "Moghbazar",
     "Shahbagh", "Tejgaon", "New Market", "Azimpur",
     "Kakrail", "Motijheel", "Kamalapur", "Motijheel-2",
-    "Jatrabari", "DU", "Keraniganj", "Sadarghat"
+    "Jatrabari", "DU", "Keraniganj", "Sadarghat",
+    "Bijoy Sarani", "Jahangir Gate"
 };
 
 void addRoad(int u, int v, double d) {
@@ -55,49 +56,28 @@ void addRoad(int u, int v, double d) {
 }
 
 void buildMap() {
-    addRoad(0,1,3.3); addRoad(0,8,10.5);
-    addRoad(1,2,2.6); addRoad(2,3,1.5);
-    addRoad(3,5,4.5); addRoad(3,20,1.1); 
-    addRoad(4,5,3.9); addRoad(4,31,1.5);
-    addRoad(5,9,1.8); addRoad(5,30,3.9);
-    addRoad(6,23,1.6); addRoad(6,21,1.5);
-    addRoad(7,13,3.5); addRoad(7,31,2.0); 
-    addRoad(7,24,2.2); addRoad(3,4,4.4);
-    addRoad(8,9,2.2); addRoad(8,10,2.3); 
-    addRoad(9,10,3.2); addRoad(10,11,2.5);
-    addRoad(10,13,3.8); addRoad(11,12,1.8);
-    addRoad(12,14,1.8); addRoad(12,15,1.7);
-    addRoad(13,16,2.6); addRoad(13,30,3.0);
-    addRoad(14,16,5.0); addRoad(15,16,2.8);
-    addRoad(15,24,4.5); addRoad(16,17,2.8);
-    addRoad(16,18,2.5); addRoad(16,34,4.0);
-    addRoad(17,18,1.8); addRoad(17,19,1.8);
-    addRoad(18,30,1.5); addRoad(18,19,1.8);
-    addRoad(19,30,2.5); addRoad(19,24,1.2);
-    addRoad(20,21,1.9); addRoad(21,22,2.1);
-    addRoad(21,23,1.5); addRoad(22,25,1.2);
-    addRoad(22,23,1.2); addRoad(23,24,1.6);
-    addRoad(23,31,2.0); addRoad(24,30,1.5);
-    addRoad(24,34,1.2); addRoad(24,32,1.2);
-    addRoad(25,26,1.2); addRoad(25,27,2.5);
-    addRoad(25,29,2.3); addRoad(26,27,1.2);
-    addRoad(27,28,2.2); addRoad(28,29,0.9);
-    addRoad(28,36,1.2); addRoad(28,38,2.2);
-    addRoad(29,31,1.0); addRoad(29,36,0.9);
-    addRoad(30,31,2.2); addRoad(30,32,2.4);
-    addRoad(30,33,1.5); addRoad(30,36,2.4);
-    addRoad(31,32,2.2); addRoad(31,37,1.0);
-    addRoad(32,36,0.8); addRoad(32,37,2.2);
-    addRoad(32,41,1.8); addRoad(32,40,2.2);
-    addRoad(33,31,1.8); addRoad(34,35,1.3);
-    addRoad(35,43,3.5); addRoad(36,37,1.2);
-    addRoad(36,40,1.2); addRoad(37,38,2.2);
-    addRoad(37,40,1.0); addRoad(37,43,2.5);
-    addRoad(38,40,1.0); addRoad(39,40,3.5);
-    addRoad(39,43,4.2); addRoad(40,41,2.2);
-    addRoad(40,42,3.5); addRoad(41,43,2.5);
-    addRoad(42,43,4.5); addRoad(7,30,2.9);
-    addRoad(8,11,2.5);
+    addRoad(0,1,3.3);   addRoad(0,8,10.5);  addRoad(1,2,2.6);   addRoad(2,3,1.5);
+    addRoad(3,5,4.5);   addRoad(3,20,1.1);  addRoad(3,4,4.4);   addRoad(4,5,3.9);
+    addRoad(4,6,1.4);   addRoad(4,7,1.8);   addRoad(4,31,1.5);  addRoad(5,9,1.8);
+    addRoad(6,23,1.6);  addRoad(6,21,1.5);  addRoad(7,13,3.5);  addRoad(7,23,1.5);
+    addRoad(7,31,2.0);  addRoad(7,33,2.3);  addRoad(8,9,2.2);   addRoad(8,10,2.3);  
+    addRoad(8,11,2.5);  addRoad(9,10,3.2);  addRoad(10,11,2.5); addRoad(10,13,3.8); 
+    addRoad(11,12,1.8); addRoad(12,14,1.8); addRoad(12,15,0.9); addRoad(14,16,4.5);
+    addRoad(15,16,1.8); addRoad(15,17,1.1); addRoad(16,17,1.5); addRoad(16,18,1.6); 
+    addRoad(13,16,2.6); addRoad(13,17,1.7); addRoad(17,18,1.8); addRoad(17,19,1.8); 
+    addRoad(18,19,1.8); addRoad(18,30,1.5); addRoad(30,32,2.4); addRoad(42,43,4.5);
+    addRoad(19,30,2.5); addRoad(19,24,1.2); addRoad(44,45,1.1); addRoad(45,7,0.9);
+    addRoad(20,21,1.9); addRoad(21,22,2.1); addRoad(22,23,1.2); addRoad(22,25,1.4);
+    addRoad(25,26,1.4); addRoad(25,27,1.8); addRoad(25,28,1.8); addRoad(25,29,2.3);
+    addRoad(28,29,0.9); addRoad(28,36,1.2); addRoad(28,38,2.2); addRoad(29,31,1.0);
+    addRoad(29,36,0.9); addRoad(13,30,3.0); addRoad(24,30,2.3); addRoad(30,31,2.2); 
+    addRoad(30,33,1.5); addRoad(30,44,1.1); addRoad(44,13,1.6); addRoad(44,33,1.0);
+    addRoad(23,31,2.0); addRoad(24,34,1.2); addRoad(24,32,1.2); addRoad(31,32,2.2);
+    addRoad(31,37,1.0); addRoad(33,31,1.8); addRoad(32,36,0.8); addRoad(32,37,2.2);
+    addRoad(32,41,1.8); addRoad(32,40,2.2); addRoad(34,35,1.3); addRoad(35,43,3.5);
+    addRoad(36,37,1.2); addRoad(36,40,1.2); addRoad(37,38,2.2); addRoad(37,40,1.0);
+    addRoad(37,43,2.5); addRoad(38,40,1.0); addRoad(39,40,3.5); addRoad(39,43,4.2);
+    addRoad(40,41,2.2); addRoad(40,42,3.5); addRoad(41,43,2.5); 
 }
 
 void prepareGraph() {
@@ -196,11 +176,11 @@ bool parcelBefore(Parcel a, Parcel b) {
     return a.id < b.id;
 }
 
-void merge(Parcel a[], int left, int mid, int right) {
+void merge(Parcel a[], int low, int mid, int high) {
     Parcel temp[MAX_PARCELS];
-    int i = left, j = mid + 1, k = left;
+    int i = low, j = mid + 1, k = low;
 
-    while (i <= mid && j <= right) {
+    while (i <= mid && j <= high) {
         if (parcelBefore(a[i], a[j])) {
             temp[k++] = a[i++];
         } else {
@@ -209,19 +189,19 @@ void merge(Parcel a[], int left, int mid, int right) {
     }
 
     while (i <= mid) temp[k++] = a[i++];
-    while (j <= right) temp[k++] = a[j++];
+    while (j <= high) temp[k++] = a[j++];
 
-    for (i = left; i <= right; i++) {
+    for (i = low; i <= high; i++) {
         a[i] = temp[i];
     }
 }
 
-void mergeSort(Parcel a[], int left, int right) {
-    if (left >= right) return;
-    int mid = (left + right) / 2;
-    mergeSort(a, left, mid);
-    mergeSort(a, mid + 1, right);
-    merge(a, left, mid, right);
+void mergeSort(Parcel a[], int low, int high) {
+    if (low >= high) return;
+    int mid = (low + high) / 2;
+    mergeSort(a, low, mid);
+    mergeSort(a, mid + 1, high);
+    merge(a, low, mid, high);
 }
 
 void knapsack(Parcel pending[], int n, bool selected[]) {
@@ -230,9 +210,9 @@ void knapsack(Parcel pending[], int n, bool selected[]) {
     for (int i = 1; i <= n; i++) {
         int weight = pending[i - 1].weight;
         int value = (int)round(pending[i - 1].revenue);
-        
+
         if (pending[i - 1].priority == 'U') {
-            value += 10000; 
+            value += 10000;
         }
 
         for (int c = 0; c <= CAPACITY; c++) {
@@ -259,16 +239,17 @@ void knapsack(Parcel pending[], int n, bool selected[]) {
 }
 
 void showRoadList() {
-    cout << "\n================ AVAILABLE ROADS ================\n";
+    cout << "\n================ AVAILABLE ROADS (0-" << roadCount - 1 << ") ================\n";
     for (int i = 0; i < roadCount; i++) {
         cout << setw(2) << i << ": " << place[roads[i].u] << " <-> " << place[roads[i].v]
-             << " (" << roads[i].distance << " km)\n";
+             << " (" << roads[i].distance << " km)"
+             << (roads[i].closed ? " [CLOSED]" : "") << "\n";
     }
-    cout << "=================================================\n";
+    cout << "=======================================================\n";
 }
 
 void showLocationList() {
-    cout << "\n============== DHAKA LOCATIONS (0-43) ==============\n";
+    cout << "\n============== DHAKA LOCATIONS (0-" << V - 1 << ") ==============\n";
     for (int i = 0; i < V; i++) {
         cout << setw(2) << i << ": " << left << setw(20) << place[i];
         if ((i + 1) % 2 == 0) cout << "\n";
@@ -276,88 +257,24 @@ void showLocationList() {
     cout << right << "\n====================================================\n";
 }
 
-int main() {
-    buildMap();
-
-    char choice;
-    cout << "Do you want to see the Road List before closing roads? (y/n): ";
-    cin >> choice;
-    if (choice == 'y' || choice == 'Y') {
-        showRoadList();
-    }
-
-    int closedCount;
-    cout << "\nNumber of closed roads: ";
-    cin >> closedCount;
-
-    for (int i = 0; i < closedCount; i++) {
-        int closedID;
-        cout << "Enter closed road ID #" << (i + 1) << " (0 to " << roadCount - 1 << "): ";
-        cin >> closedID;
-
-        if (closedID >= 0 && closedID < roadCount) {
-            roads[closedID].closed = true;
-            cout << "-> Closed: " << place[roads[closedID].u] << " <-> " << place[roads[closedID].v] << "\n";
-        } else {
-            cout << "-> Invalid road ID. Skipped.\n";
-        }
+void deliverParcels(Parcel parcels[], int n, int warehouse) {
+    if (n == 0) {
+        cout << "\nNo parcels in queue. Add parcels first.\n";
+        return;
     }
 
     prepareGraph();
 
-    const int warehouse = 30;
-    cout << "\nAutomatically selected warehouse: " << place[warehouse] << "\n";
-
-    showLocationList();
-
-    int n;
-    cout << "\nNumber of parcels today: ";
-    cin >> n;
-
-    if (n < 1 || n > MAX_PARCELS) {
-        cout << "Parcel count must be between 1 and " << MAX_PARCELS << ".\n";
-        return 0;
-    }
-
-    Parcel parcels[MAX_PARCELS];
-
+    cout << "\n____________ BFS CONNECTIVITY ____________\n";
     for (int i = 0; i < n; i++) {
-        cout << "\n--- Parcel #" << (i + 1) << " ---\n";
-
-        cout << "Destination vertex (0-43): ";
-        cin >> parcels[i].destination;
-
-        cout << "Weight (1-8 kg): ";
-        cin >> parcels[i].weight;
-
-        cout << "Priority (U=Urgent, N=Normal): ";
-        cin >> parcels[i].priority;
-        parcels[i].priority = toupper(parcels[i].priority);
-
-        if (parcels[i].destination < 0 || parcels[i].destination >= V ||
-            parcels[i].weight < 1 || parcels[i].weight > 8 ||
-            (parcels[i].priority != 'U' && parcels[i].priority != 'N')) {
-            cout << "Invalid parcel information.\n";
-            return 0;
-        }
-
-        parcels[i].id = string("DHK-") + parcels[i].priority + to_string(1001 + i);
-        cout << "-> Auto-generated Parcel ID: " << parcels[i].id << "\n";
-
+        parcels[i].delivered = false;
+        parcels[i].reachable = bfsReachable(warehouse, parcels[i].destination);
         parcels[i].fromWarehouse = shortest[warehouse][parcels[i].destination];
         parcels[i].revenue = 100 + parcels[i].fromWarehouse * 20;
-
         if (parcels[i].priority == 'U') {
             parcels[i].revenue += 150;
         }
 
-        parcels[i].delivered = false;
-        parcels[i].reachable = true;
-    }
-
-    cout << "\n____________ BFS CONNECTIVITY ____________\n";
-    for (int i = 0; i < n; i++) {
-        parcels[i].reachable = bfsReachable(warehouse, parcels[i].destination);
         cout << "Parcel " << parcels[i].id << " (" << place[parcels[i].destination] << "): ";
         if (parcels[i].reachable) {
             cout << "Reachable.\n";
@@ -403,7 +320,7 @@ int main() {
         }
 
         if (loadedCount == 0) {
-            cout << "No parcel fits in vehicle. Dispatch stopped.\n";
+            cout << "No parcel fits in vehicle. Delivery stopped.\n";
             break;
         }
 
@@ -484,6 +401,132 @@ int main() {
     cout << "Total trips: " << trips << "\n";
     cout << "Total distance (including return): " << fixed << setprecision(1) << dailyDistance << " km\n";
     cout << "Estimated total revenue: " << (int)round(dailyRevenue) << " BDT\n";
+}
+
+int main() {
+    buildMap();
+
+    const int warehouse = 30;
+    Parcel parcels[MAX_PARCELS];
+    int n = 0;
+    int idCounter = 1001;
+    int choice;
+
+    while (true) {
+        cout << "\n______________ DHAKA COURIER SYSTEM ______________\n";
+        cout << "Warehouse: " << place[warehouse] << " (30)\n";
+        cout << "1. Show Dhaka Locations (0-" << V - 1 << ")\n";
+        cout << "2. Show Available Roads (0-" << roadCount - 1 << ")\n";
+        cout << "3. Block / Unblock a Road\n";
+        cout << "4. Add New Parcel\n";
+        cout << "5. View Parcel Queue (" << n << ")\n";
+        cout << "6. Clear Parcel Queue\n";
+        cout << "7. Start Parcel Delivery\n";
+        cout << "0. Exit\n";
+        cout << "Enter choice: ";
+        cin >> choice;
+
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(1000, '\n');
+            cout << "Invalid input. Enter a number.\n";
+            continue;
+        }
+
+        switch (choice) {
+            case 1:
+                showLocationList();
+                break;
+
+            case 2:
+                showRoadList();
+                break;
+
+            case 3: {
+                int roadID;
+                cout << "Enter road ID (0 to " << roadCount - 1 << "): ";
+                cin >> roadID;
+
+                if (roadID >= 0 && roadID < roadCount) {
+                    roads[roadID].closed = !roads[roadID].closed;
+                    cout << "-> " << place[roads[roadID].u] << " <-> " << place[roads[roadID].v]
+                         << " is now " << (roads[roadID].closed ? "CLOSED.\n" : "OPEN.\n");
+                } else {
+                    cout << "-> Invalid road ID.\n";
+                }
+                break;
+            }
+
+            case 4: {
+                if (n >= MAX_PARCELS) {
+                    cout << "Parcel queue is full.\n";
+                    break;
+                }
+
+                int dest, weight;
+                char prio;
+
+                cout << "Destination vertex (0-" << V - 1 << ", excluding 30): ";
+                cin >> dest;
+
+                cout << "Weight (1-8 kg): ";
+                cin >> weight;
+
+                cout << "Priority (U=Urgent, N=Normal): ";
+                cin >> prio;
+                prio = toupper(prio);
+
+                if (dest < 0 || dest >= V || dest == warehouse ||
+                    weight < 1 || weight > 8 ||
+                    (prio != 'U' && prio != 'N')) {
+                    cout << "Invalid parcel information.\n";
+                    break;
+                }
+
+                parcels[n].destination = dest;
+                parcels[n].weight = weight;
+                parcels[n].priority = prio;
+                parcels[n].id = string("DHK-") + prio + to_string(idCounter++);
+                parcels[n].delivered = false;
+                parcels[n].reachable = true;
+
+                cout << "-> Auto-generated Parcel ID: " << parcels[n].id << "\n";
+                n++;
+                break;
+            }
+
+            case 5:
+                if (n == 0) {
+                    cout << "\nParcel queue is empty.\n";
+                } else {
+                    cout << "\n______________ PARCEL QUEUE ______________\n";
+                    for (int i = 0; i < n; i++) {
+                        cout << (i + 1) << ". " << parcels[i].id << " -> "
+                             << place[parcels[i].destination] << " (" << parcels[i].destination << ") | "
+                             << parcels[i].weight << " kg | Priority: " << parcels[i].priority << "\n";
+                    }
+                    cout << "__________________________________________\n";
+                }
+                break;
+
+            case 6:
+                n = 0;
+                idCounter = 1001;
+                cout << "Parcel queue cleared.\n";
+                break;
+
+            case 7:
+                deliverParcels(parcels, n, warehouse);
+                break;
+
+            case 0:
+                cout << "Exiting...\n";
+                return 0;
+
+            default:
+                cout << "Invalid choice. Try again.\n";
+        }
+    }
 
     return 0;
 }
