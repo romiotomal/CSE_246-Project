@@ -239,7 +239,7 @@
                 <span>2. Book New Parcel</span>
                 <button class="btn btn-primary btn-sm" onclick="addSampleParcels()">+ Demo Orders</button>
             </div>
-            <label>Destination Area (0-43)</label>
+            <label>Destination Area (0-44)</label>
             <select id="dest-select"></select>
 
             <div class="row">
@@ -321,7 +321,7 @@
     </div>
 
 <script>
-const V = 44;
+const V = 45;
 const CAPACITY = 15;
 const INF = 1000000.0;
 const WAREHOUSE = 30; // Farmgate
@@ -337,7 +337,8 @@ const places = [
     "Malibagh", "Mouchak", "Farmgate", "Moghbazar",
     "Shahbagh", "Tejgaon", "New Market", "Azimpur",
     "Kakrail", "Motijheel", "Kamalapur", "Motijheel-2",
-    "Jatrabari", "DU", "Keraniganj", "Sadarghat"
+    "Jatrabari", "DU", "Keraniganj", "Sadarghat",
+    "Bijoy Sarani"
 ];
 
 const latLngs = [
@@ -351,21 +352,26 @@ const latLngs = [
     [23.7465, 90.4128], [23.7450, 90.4080], [23.7561, 90.3872], [23.7494, 90.4031],
     [23.7389, 90.3948], [23.7598, 90.3915], [23.7330, 90.3840], [23.7275, 90.3855],
     [23.7355, 90.4085], [23.7330, 90.4172], [23.7315, 90.4260], [23.7260, 90.4220],
-    [23.7104, 90.4349], [23.7340, 90.3928], [23.6950, 90.3880], [23.7086, 90.4068]
+    [23.7104, 90.4349], [23.7340, 90.3928], [23.6950, 90.3880], [23.7086, 90.4068],
+    [23.7652, 90.3888]  // 44: Bijoy Sarani
 ];
 
 const rawRoads = [
     [0,1,3.3],[0,8,10.5],[1,2,2.6],[2,3,1.5],[3,5,4.5],[3,20,1.1],[4,5,3.9],[4,31,1.5],
-    [5,9,1.8],[5,30,3.9],[6,23,1.6],[6,21,1.5],[7,13,3.5],[7,31,2.0],[7,24,2.2],[3,4,4.4],
+    [5,9,1.8],[6,23,1.6],[6,21,1.5],[7,13,3.5],[7,31,2.0],[7,24,2.2],[3,4,4.4],
     [8,9,2.2],[8,10,2.3],[9,10,3.2],[10,11,2.5],[10,13,3.8],[11,12,1.8],[12,14,1.8],[12,15,1.7],
     [13,16,2.6],[13,30,3.0],[14,16,5.0],[15,16,2.8],[15,24,4.5],[16,17,2.8],[16,18,2.5],[16,34,4.0],
     [17,18,1.8],[17,19,1.8],[18,30,1.5],[18,19,1.8],[19,30,2.5],[19,24,1.2],[20,21,1.9],[21,22,2.1],
-    [21,23,1.5],[22,25,1.2],[22,23,1.2],[23,24,1.6],[23,31,2.0],[24,30,1.5],[24,34,1.2],[24,32,1.2],
+    [21,23,1.5],[22,25,1.2],[22,23,1.2],[23,24,1.6],[23,31,2.0],[24,30,2.3],[24,34,1.2],[24,32,1.2],
     [25,26,1.2],[25,27,2.5],[25,29,2.3],[26,27,1.2],[27,28,2.2],[28,29,0.9],[28,36,1.2],[28,38,2.2],
-    [29,31,1.0],[29,36,0.9],[30,31,2.2],[30,32,2.4],[30,33,1.5],[30,36,2.4],[31,32,2.2],[31,37,1.0],
+    [29,31,1.0],[29,36,0.9],[30,31,2.2],[30,32,2.4],[30,33,1.5],[31,32,2.2],[31,37,1.0],
     [32,36,0.8],[32,37,2.2],[32,41,1.8],[32,40,2.2],[33,31,1.8],[34,35,1.3],[35,43,3.5],[36,37,1.2],
     [36,40,1.2],[37,38,2.2],[37,40,1.0],[37,43,2.5],[38,40,1.0],[39,40,3.5],[39,43,4.2],[40,41,2.2],
-    [40,42,3.5],[41,43,2.5],[42,43,4.5],[7,30,2.9],[8,11,2.5]
+    [40,42,3.5],[41,43,2.5],[42,43,4.5],[8,11,2.5],
+    // Bijoy Sarani (44) & Tejgaon arterial connections
+    [30,44,1.1],[44,7,1.9],[44,13,1.6],[44,33,1.0],[7,33,2.3],
+    // Gulshan-Banani-Mohakhali & Technical-Shyamoli corridor
+    [7,23,1.5],[4,6,1.4],[4,7,1.8],[12,17,2.1],[15,17,1.1],[13,17,1.7]
 ];
 
 let roads = rawRoads.map((r, idx) => ({ id: idx, u: r[0], v: r[1], dist: r[2], closed: false }));
@@ -377,7 +383,7 @@ let shortest = [], nextVertex = [], adj = [];
 let generatedTrips = [];
 let activeTripIdx = 0;
 let animSeq = [], animProg = 0, animReq = null;
-let animSpeed = 1; // Default 1x speed
+let animSpeed = 1;
 
 // Map State
 let map, tileLayer, isDark = true, showAllLabels = false, showKm = false;
@@ -386,7 +392,7 @@ let roadLines = [], nodeMarkers = [], activeRouteLines = [], motoMarker = null;
 const darkTiles = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
 const lightTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-// Crisp Motorcycle SVG Icon (Facing Right by default)
+// Delivery Motorcycle SVG Icon
 const motorcycleIcon = L.divIcon({
     className: 'moto-wrapper',
     iconSize: [34, 34],
@@ -518,7 +524,7 @@ function renderMapElements() {
         roadLines.push(line);
     });
 
-    // 2. Render 44 Vertices
+    // 2. Render 45 Vertices
     for (let i = 0; i < V; i++) {
         const isWh = (i === WAREHOUSE);
         const pHere = parcelQueue.find(p => p.dest === i);
@@ -918,7 +924,6 @@ function replayAnimation() {
         activeRouteLines.push(baseLine, flowLine);
     });
 
-    // Place Motorcycle Marker at start
     motoMarker = L.marker(latLngs[animSeq[0].from], {
         icon: motorcycleIcon,
         zIndexOffset: 1000
@@ -936,7 +941,6 @@ function replayAnimation() {
         const curLng = p1[1] + (p2[1] - p1[1]) * t;
         motoMarker.setLatLng([curLat, curLng]);
 
-        // Flip motorcycle horizontally based on West/East movement
         const flipBox = document.getElementById('moto-flip-box');
         if (flipBox) {
             flipBox.style.transform = (p2[1] < p1[1]) ? 'scaleX(-1)' : 'scaleX(1)';
